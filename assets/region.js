@@ -34,6 +34,9 @@
  *   - Region select:       <select data-seed-region-select> → change sets the region
  *   - Presence toggles:    [data-seed-when-region] / [data-seed-when-no-region]
  *                           shown only when a region is / is not set
+ *   - Sowing calendar:     [data-seed-cal-month="1".."12"] cells get .is-now on
+ *                           the current month (reconciles the server highlight
+ *                           on cached pages).
  */
 
 const STORAGE_KEY = 'sow_region';
@@ -129,6 +132,14 @@ function applyRegionAware(root = document) {
     el.querySelectorAll('[data-seed-sow-badge]').forEach((badge) => {
       badge.hidden = !inSeason;
     });
+  });
+}
+
+/** Ring the current month in any sowing calendar on the page. */
+function applyCalendar(root = document) {
+  const month = currentMonth();
+  root.querySelectorAll('[data-seed-cal-month]').forEach((el) => {
+    el.classList.toggle('is-now', Number(el.getAttribute('data-seed-cal-month')) === month);
   });
 }
 
@@ -291,6 +302,7 @@ function bindControls(root = document) {
 function refresh(root = document) {
   bindControls(root);
   applyRegionAware(root);
+  applyCalendar(root);
   updateEchoes();
 }
 

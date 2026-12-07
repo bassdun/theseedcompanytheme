@@ -1,0 +1,94 @@
+{%- doc -%}
+  Renders one row of the sowing calendar: a label, a derived "Sow <range>"
+  caption, and twelve month cells marked sow or rest. Used only by
+  sections/sowing-calendar.liquid, which owns the calendar's CSS and header.
+
+  The range is derived from the in-season months: a single contiguous window
+  (wrap-aware, e.g. "Aug to Apr") reads as "X to Y"; twelve months read as
+  "all year"; anything split into two or more windows lists the month names.
+
+  @param {string} label - Row label (a region or a variety name).
+  @param {string} months_csv - Comma-separated in-season month numbers, 1-12.
+  @param {number} now - Current month number (1-12); its cell gets the ring.
+{%- enddoc -%}
+
+{%- liquid
+  assign months_short = 'Jan,Feb,Mar,Apr,May,Jun,Jul,Aug,Sep,Oct,Nov,Dec' | split: ','
+  assign set = ',' | append: months_csv | append: ','
+
+  assign on_count = 0
+  assign starts = ''
+  assign ends = ''
+  assign on_names = ''
+  for j in (1..12)
+    assign tok = ',' | append: j | append: ','
+    if set contains tok
+      assign on_count = on_count | plus: 1
+      assign jname = months_short[forloop.index0]
+      if on_names == ''
+        assign on_names = jname
+      else
+        assign on_names = on_names | append: ', ' | append: jname
+      endif
+      assign pj = j | minus: 1
+      if pj == 0
+        assign pj = 12
+      endif
+      assign ptok = ',' | append: pj | append: ','
+      unless set contains ptok
+        assign starts = starts | append: j | append: ','
+      endunless
+      assign nj = j | plus: 1
+      if nj == 13
+        assign nj = 1
+      endif
+      assign ntok = ',' | append: nj | append: ','
+      unless set contains ntok
+        assign ends = ends | append: j | append: ','
+      endunless
+    endif
+  endfor
+
+  assign range_label = ''
+  if on_count == 12
+    assign range_label = 'all year'
+  elsif on_count > 0
+    assign starts_arr = starts | split: ','
+    assign ends_arr = ends | split: ','
+    if starts_arr.size == 1 and ends_arr.size == 1
+      assign si = starts_arr[0] | plus: 0 | minus: 1
+      assign ei = ends_arr[0] | plus: 0 | minus: 1
+      assign range_label = months_short[si] | append: ' to ' | append: months_short[ei]
+    else
+      assign range_label = on_names
+    endif
+  endif
+-%}
+<div class="seed-cal__row">
+  <div class="seed-cal__rowlabel">
+    <strong class="seed-cal__rowname">{{ label | escape }}</strong>
+    {%- if range_label != '' -%}
+      <span class="seed-cal__range">Sow {{ range_label }}</span>
+    {%- endif -%}
+  </div>
+  <div class="seed-cal__cells">
+    {%- for j in (1..12) -%}
+      {%- assign tok = ',' | append: j | append: ',' -%}
+      {%- assign cell_on = false -%}
+      {%- if set contains tok -%}{%- assign cell_on = true -%}{%- endif -%}
+      <span
+        class="seed-cal__cell{% if cell_on %} is-sow{% else %} is-rest{% endif %}{% if j == now %} is-now{% endif %}"
+        data-seed-cal-month="{{ j }}"
+      >
+        <span class="seed-cal__mon" aria-hidden="true">{{ months_short[forloop.index0] }}</span>
+        <span class="seed-cal__mark">
+          {%- if cell_on -%}
+            Sow<span class="visually-hidden"> in {{ months_short[forloop.index0] }}</span>
+          {%- else -%}
+            <span aria-hidden="true">–</span><span class="visually-hidden">not sown in {{ months_short[forloop.index0] }}</span>
+          {%- endif -%}
+        </span>
+      </span>
+    {%- endfor -%}
+  </div>
+</div>

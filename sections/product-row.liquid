@@ -12,10 +12,23 @@
 
 {%- liquid
   assign scheme = section.settings.color_scheme
-  assign col = collections[section.settings.collection]
+  assign source = section.settings.source | default: 'collection'
+
+  if source == 'kit_contents'
+    if product == blank and request.visual_preview_mode
+      assign product = collections.all.products.first
+    endif
+    assign items = product.metafields.sow.kit_contents.value
+  else
+    assign col = collections[section.settings.collection]
+    if col != blank
+      assign items = col.products
+    endif
+  endif
+
   assign count = 0
-  if col != blank
-    assign count = col.products.size
+  if items != blank
+    assign count = items.size
   endif
   assign is_empty = false
   if count == 0
@@ -42,9 +55,9 @@
         <p class="seed-small">Products will appear here soon.</p>
       {%- else -%}
         <div class="seed-prow__grid">
-          {%- for product in col.products limit: section.settings.limit -%}
+          {%- for row_product in items limit: section.settings.limit -%}
             {% render 'seed-product-card',
-              product: product,
+              product: row_product,
               region_aware: section.settings.region_aware,
               sizes: '(min-width: 990px) 22vw, (min-width: 750px) 30vw, 45vw'
             %}
@@ -82,7 +95,17 @@
       "label": "Text",
       "default": "<p>The few things that make sowing easier.</p>"
     },
-    { "type": "collection", "id": "collection", "label": "Collection" },
+    {
+      "type": "select",
+      "id": "source",
+      "label": "Source",
+      "options": [
+        { "value": "collection", "label": "A collection" },
+        { "value": "kit_contents", "label": "This kit's packets (sow.kit_contents)" }
+      ],
+      "default": "collection"
+    },
+    { "type": "collection", "id": "collection", "label": "Collection", "info": "Used when Source is a collection." },
     { "type": "range", "id": "limit", "label": "Products shown", "min": 2, "max": 12, "step": 1, "default": 4 },
     { "type": "checkbox", "id": "region_aware", "label": "Badge in-season products for the saved region", "default": false },
     { "type": "checkbox", "id": "hide_when_empty", "label": "Hide the section when the collection is empty", "default": true },
