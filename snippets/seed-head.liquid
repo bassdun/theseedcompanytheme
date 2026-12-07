@@ -8,15 +8,20 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link
   rel="stylesheet"
-  href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Source+Sans+3:ital,wght@0,400;0,600;1,400&display=swap"
+  href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600&display=swap"
 >
+
+{%- comment -%} Brand favicon default (the seed-drop mark); a merchant-set favicon still wins. {%- endcomment -%}
+{%- if settings.favicon == blank -%}
+  <link rel="icon" type="image/svg+xml" href="{{ 'tsc-logo-icon.svg' | asset_url }}">
+{%- endif -%}
 
 <script>
   (function () {
     try {
-      var r = localStorage.getItem('seed:region');
+      var r = localStorage.getItem('sow_region');
       if (r) document.documentElement.setAttribute('data-seed-region', r);
-      if (localStorage.getItem('seed:container') === '1') {
+      if (localStorage.getItem('sow_container') === '1') {
         document.documentElement.setAttribute('data-seed-container', '');
       }
     } catch (e) {}

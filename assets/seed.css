@@ -8,36 +8,46 @@
  * to `.seed-section` and `.seed-*` utility classes. Sections share
  * only these tokens, the four colour schemes, and the saved region.
  *
- * Source of truth: design system in the theme design artifact.
+ * Source of truth:
+ *   - Look (palette, type, logo): the final brand sheet
+ *     (deep teal #0E4F45 · lime olive #A3B159 · mid green #518B51 ·
+ *      sage lime #92AE64 · off-white #F4F6F3 · white · near-black #12211E;
+ *      typeface Outfit 400/500/600).
+ *   - Structure/UX (sections, region system, layouts): theme design artifact.
  * ============================================================
  */
 
 :root {
-  /* --- Brand colour tokens (do not use terracotta on green, never white on terracotta) --- */
-  --seed-green: #2F6B3F;
-  --seed-green-deep: #264B35;
-  --seed-terracotta: #CE8042;
-  --seed-sage: #5A7164;
-  --seed-off-white: #F7F6F2;
-  --seed-white: #FFFFFF;
-  --seed-ink: #1A1F1C;
-  --seed-sage-deep: #4A6054;   /* secondary text on light / tint */
-  --seed-sage-tint: #E6EBE7;   /* tint scheme, tags, image wells */
-  --seed-terracotta-deep: #9A5220; /* small accent text on light */
-  --seed-mist: #DDE6E0;        /* secondary text on green */
-  --seed-peach: #FBE6D3;       /* small accent text on green */
+  /* --- Brand palette --- */
+  --seed-teal: #0E4F45;        /* deep teal — headings, header, wordmark, primary button */
+  --seed-teal-deep: #0A3A33;   /* derived — dark surface / primary-button hover on dark */
+  --seed-lime: #A3B159;        /* lime olive — highlights, "sow now" badge */
+  --seed-green: #518B51;       /* mid green — secondary UI, links, field borders */
+  --seed-sage: #92AE64;        /* sage lime — muted fills, disabled outlines */
+  --seed-off-white: #F4F6F3;   /* page background */
+  --seed-white: #FFFFFF;       /* cards, veins */
+  --seed-ink: #12211E;         /* near-black — body text */
+
+  /* --- Derived neutrals (not in the brand sheet; kept minimal & on-palette) --- */
+  --seed-fg-2: #3C564E;        /* muted teal — secondary text on light (>=4.5:1 on off-white) */
+  --seed-tint: #E8EDE2;        /* soft sage tint — scheme-3 bg, tags, hovers */
+  --seed-on-dark-2: #C4D3CC;   /* muted off-white — secondary text on deep teal */
   --seed-error: #A3261C;
 
-  /* --- Fonts (loaded in snippets/seed-fonts.liquid) --- */
-  --seed-font-display: 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif;
-  --seed-font-body: 'Source Sans 3', system-ui, -apple-system, sans-serif;
+  /* --- Fonts (loaded in snippets/seed-head.liquid). One family, three weights. --- */
+  --seed-font: 'Outfit', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --seed-font-display: var(--seed-font);
+  --seed-font-body: var(--seed-font);
+  --seed-weight-heading: 600;  /* Outfit SemiBold */
+  --seed-weight-ui: 500;       /* Outfit Medium — nav / UI */
+  --seed-weight-body: 400;     /* Outfit Regular */
 
   /* --- Type scale (container-query units resolve against .seed-section) --- */
-  --seed-text-display: clamp(48px, 7cqi, 104px);
-  --seed-text-h1: clamp(40px, 4.6cqi, 64px);   /* product titles */
-  --seed-text-h2: clamp(34px, 3.8cqi, 52px);
-  --seed-text-h3: 25px;
-  --seed-text-button: 20px;
+  --seed-text-display: clamp(44px, 6.4cqi, 96px);
+  --seed-text-h1: clamp(38px, 4.4cqi, 60px);   /* product titles */
+  --seed-text-h2: clamp(32px, 3.6cqi, 48px);
+  --seed-text-h3: 24px;
+  --seed-text-button: 16px;
   --seed-text-body: 17px;
   --seed-text-small: 15px;
   --seed-text-label: 13px;
@@ -75,26 +85,27 @@
  * Colour schemes. A section wrapper gets `.seed-section` plus one
  * of `.seed-scheme-1..4`. Scheme tokens drive bg/fg/accent/border
  * and the button palettes so every primitive adapts automatically.
+ *   1 Off-white · 2 White · 3 Sage tint · 4 Deep teal (dark)
  * ------------------------------------------------------------
  */
 .seed-section {
-  /* defaults = scheme-1 (Light) so a section without a scheme class still reads correctly */
+  /* defaults = scheme-1 (Off-white) so a section without a scheme class still reads correctly */
   --seed-bg: var(--seed-off-white);
   --seed-surface: var(--seed-white);
   --seed-fg: var(--seed-ink);
-  --seed-fg-2: var(--seed-sage-deep);
-  --seed-accent: var(--seed-terracotta-deep);
-  --seed-border: #DCDAD2;
-  --seed-focus: var(--seed-ink);
+  --seed-fg-2: #3C564E;
+  --seed-accent: var(--seed-green);
+  --seed-border: #D7DED6;
+  --seed-focus: var(--seed-teal);
   /* primary button */
-  --seed-btn-bg: var(--seed-green);
+  --seed-btn-bg: var(--seed-teal);
   --seed-btn-fg: var(--seed-white);
-  --seed-btn-bg-hover: var(--seed-ink);
+  --seed-btn-bg-hover: var(--seed-teal-deep);
   /* secondary button */
   --seed-btn2-bg: var(--seed-white);
-  --seed-btn2-fg: var(--seed-green);
-  --seed-btn2-border: var(--seed-green);
-  --seed-btn2-bg-hover: var(--seed-sage-tint);
+  --seed-btn2-fg: var(--seed-teal);
+  --seed-btn2-border: var(--seed-teal);
+  --seed-btn2-bg-hover: var(--seed-tint);
 }
 
 .seed-scheme-1 {
@@ -106,26 +117,26 @@
   --seed-surface: var(--seed-off-white);
 }
 .seed-scheme-3 {
-  --seed-bg: var(--seed-sage-tint);
+  --seed-bg: var(--seed-tint);
   --seed-surface: var(--seed-white);
-  --seed-border: rgba(26, 31, 28, 0.14);
+  --seed-border: rgba(18, 33, 30, 0.14);
 }
 .seed-scheme-4 {
-  --seed-bg: var(--seed-green);
-  --seed-surface: var(--seed-green-deep);
+  --seed-bg: var(--seed-teal);
+  --seed-surface: var(--seed-teal-deep);
   --seed-fg: var(--seed-off-white);
-  --seed-fg-2: var(--seed-mist);
-  --seed-accent: var(--seed-peach);
-  --seed-border: rgba(247, 246, 242, 0.25);
+  --seed-fg-2: var(--seed-on-dark-2);
+  --seed-accent: var(--seed-lime);
+  --seed-border: rgba(244, 246, 243, 0.25);
   --seed-focus: var(--seed-off-white);
-  /* on green: primary becomes off-white w/ green text; secondary is outline in off-white */
+  /* on deep teal: primary becomes off-white w/ teal text; secondary is an off-white outline */
   --seed-btn-bg: var(--seed-off-white);
-  --seed-btn-fg: var(--seed-green);
+  --seed-btn-fg: var(--seed-teal);
   --seed-btn-bg-hover: var(--seed-white);
   --seed-btn2-bg: transparent;
   --seed-btn2-fg: var(--seed-off-white);
   --seed-btn2-border: var(--seed-off-white);
-  --seed-btn2-bg-hover: rgba(247, 246, 242, 0.14);
+  --seed-btn2-bg-hover: rgba(244, 246, 243, 0.14);
 }
 
 /*
@@ -140,6 +151,7 @@
   background: var(--seed-bg);
   color: var(--seed-fg);
   font-family: var(--seed-font-body);
+  font-weight: var(--seed-weight-body);
   font-size: var(--seed-text-body);
   line-height: 1.53; /* 17/26 */
   padding-block: var(--seed-pad-top, 56px) var(--seed-pad-bottom, 56px);
@@ -155,9 +167,10 @@
   padding-inline: var(--seed-gutter);
 }
 
-/* Headings inside a section default to the display face */
+/* Headings inside a section default to Outfit SemiBold, sentence case */
 .seed-section :is(h1, h2, h3, h4) {
   font-family: var(--seed-font-display);
+  font-weight: var(--seed-weight-heading);
   color: var(--seed-fg);
   margin: 0;
 }
@@ -166,41 +179,43 @@
  * ------------------------------------------------------------
  * Typography utilities (self-contained so they also work in the
  * header/footer region strip, outside .seed-section).
+ * Headings are sentence case; UPPERCASE is reserved for eyebrows/labels.
  * ------------------------------------------------------------
  */
 .seed-display {
   font-family: var(--seed-font-display);
-  font-weight: 700;
+  font-weight: var(--seed-weight-heading);
   font-size: var(--seed-text-display);
-  line-height: 0.92;
-  letter-spacing: -0.01em;
-  text-transform: uppercase;
+  line-height: 0.96;
+  letter-spacing: -0.015em;
 }
 .seed-h2 {
   font-family: var(--seed-font-display);
-  font-weight: 700;
+  font-weight: var(--seed-weight-heading);
   font-size: var(--seed-text-h2);
-  line-height: 1;
-  text-transform: uppercase;
+  line-height: 1.04;
+  letter-spacing: -0.01em;
 }
 .seed-h1-product {
   font-family: var(--seed-font-display);
-  font-weight: 700;
+  font-weight: var(--seed-weight-heading);
   font-size: var(--seed-text-h1);
-  line-height: 1;
+  line-height: 1.04;
+  letter-spacing: -0.01em;
 }
 .seed-h3 {
   font-family: var(--seed-font-display);
-  font-weight: 600;
+  font-weight: var(--seed-weight-heading);
   font-size: var(--seed-text-h3);
-  line-height: 1.1;
+  line-height: 1.15;
 }
 .seed-eyebrow,
 .seed-label {
-  font-weight: 600;
+  font-weight: var(--seed-weight-ui);
   font-size: var(--seed-text-label);
   line-height: 1.38;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 .seed-body { font-size: var(--seed-text-body); line-height: 1.53; }
 .seed-small { font-size: var(--seed-text-small); line-height: 1.47; color: var(--seed-fg-2); }
@@ -212,7 +227,7 @@
  */
 .seed-link {
   color: var(--seed-fg);
-  font-weight: 600;
+  font-weight: var(--seed-weight-ui);
   text-decoration: underline;
   text-underline-offset: 3px;
   min-height: 44px;
@@ -225,7 +240,7 @@
 /*
  * ------------------------------------------------------------
  * Buttons (min 48px on main actions). Primary/secondary follow the
- * scheme tokens; 20px uppercase display, 0.03em tracking.
+ * scheme tokens; Outfit SemiBold, sentence case.
  * ------------------------------------------------------------
  */
 .seed-btn {
@@ -237,16 +252,16 @@
   padding: 0 24px;
   border-radius: var(--seed-radius-control);
   font-family: var(--seed-font-display);
-  font-weight: 600;
+  font-weight: var(--seed-weight-heading);
   font-size: var(--seed-text-button);
   line-height: 1;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.01em;
   text-decoration: none;
   cursor: pointer;
   border: 2px solid transparent;
   transition: background-color var(--seed-duration) var(--seed-ease),
-    color var(--seed-duration) var(--seed-ease);
+    color var(--seed-duration) var(--seed-ease),
+    border-color var(--seed-duration) var(--seed-ease);
 }
 .seed-btn--primary {
   background: var(--seed-btn-bg);
@@ -254,7 +269,7 @@
   border-color: var(--seed-btn-bg);
 }
 .seed-btn--primary:hover { background: var(--seed-btn-bg-hover); border-color: var(--seed-btn-bg-hover); }
-.seed-scheme-4 .seed-btn--primary:hover { color: var(--seed-green); }
+.seed-scheme-4 .seed-btn--primary:hover { color: var(--seed-teal); }
 
 .seed-btn--secondary {
   background: var(--seed-btn2-bg);
@@ -265,8 +280,8 @@
 
 .seed-btn[disabled],
 .seed-btn[aria-disabled='true'] {
-  background: var(--seed-sage-tint);
-  color: var(--seed-sage-deep);
+  background: var(--seed-tint);
+  color: var(--seed-fg-2);
   border: 2px dashed var(--seed-sage);
   cursor: not-allowed;
 }
@@ -283,17 +298,17 @@
   min-height: 44px;
   padding: 0 14px;
   border-radius: var(--seed-radius-pill);
-  border: 2px solid var(--seed-green);
+  border: 2px solid var(--seed-teal);
   background: var(--seed-surface);
-  color: var(--seed-green);
+  color: var(--seed-teal);
   font-family: var(--seed-font-body);
-  font-weight: 600;
+  font-weight: var(--seed-weight-ui);
   font-size: var(--seed-text-small);
   cursor: pointer;
 }
-.seed-chip:hover { background: var(--seed-sage-tint); }
+.seed-chip:hover { background: var(--seed-tint); }
 .seed-chip[aria-pressed='true'] {
-  background: var(--seed-green);
+  background: var(--seed-teal);
   color: var(--seed-white);
 }
 
@@ -309,14 +324,14 @@
   padding: 3px 10px;
   border-radius: var(--seed-radius-pill);
   font-family: var(--seed-font-body);
-  font-weight: 600;
+  font-weight: var(--seed-weight-ui);
   font-size: var(--seed-text-label);
   line-height: 1.38;
 }
-.seed-badge--sow { background: var(--seed-green); color: var(--seed-white); }
+.seed-badge--sow { background: var(--seed-lime); color: var(--seed-ink); }
 .seed-badge--beginner { border: 1px solid var(--seed-ink); color: var(--seed-ink); }
-.seed-badge--kit { background: var(--seed-peach); color: var(--seed-ink); }
-.seed-badge--region { background: var(--seed-sage-tint); color: var(--seed-green); }
+.seed-badge--kit { background: var(--seed-tint); color: var(--seed-teal); }
+.seed-badge--region { border: 1px solid var(--seed-teal); color: var(--seed-teal); }
 
 /*
  * ------------------------------------------------------------
@@ -324,18 +339,18 @@
  * ------------------------------------------------------------
  */
 .seed-field-group { display: flex; flex-direction: column; gap: var(--seed-space-2); }
-.seed-field-label { font-weight: 600; }
+.seed-field-label { font-weight: var(--seed-weight-ui); }
 .seed-field {
   min-height: 48px;
   box-sizing: border-box;
   padding: 0 14px;
-  border: 2px solid var(--seed-sage);
+  border: 2px solid var(--seed-green); /* mid green >=3:1 on white */
   border-radius: var(--seed-radius-control);
   font: inherit;
   background: var(--seed-white);
   color: var(--seed-ink);
 }
-.seed-field:focus { border-color: var(--seed-green); }
+.seed-field:focus { border-color: var(--seed-teal); }
 .seed-field[aria-invalid='true'] { border-color: var(--seed-error); }
 .seed-field-error { color: var(--seed-error); font-size: var(--seed-text-small); }
 
@@ -353,7 +368,7 @@
 
 /*
  * ------------------------------------------------------------
- * Focus ring: 3px solid, 2–3px offset, never removed.
+ * Focus ring: 3px solid, 3px offset, never removed.
  * ------------------------------------------------------------
  */
 .seed-section :focus-visible,

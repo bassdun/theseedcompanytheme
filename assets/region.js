@@ -2,30 +2,39 @@
  * The Seed Company — region engine.
  *
  * Liquid can't read localStorage, so cached pages never know the region on the
- * server. This saves the visitor's region in localStorage, reflects it to
- * `<html data-seed-region>`, fires a `seed:region:change` event, writes it to a
- * cart attribute, and updates region-aware sections (show/hide + "sow now"
- * badge) on load and on change. No framework dependency, so it stays robust
- * across Horizon updates and works for all four regions.
+ * server. This saves the visitor's region (localStorage key `sow_region`),
+ * reflects it to `<html data-seed-region>`, fires a `seed:region:change` event,
+ * writes it to a cart attribute, and updates region-aware sections (show/hide +
+ * "sow now" badge) on load and on change. No framework dependency.
  *
- * DOM contracts used by sections (built in later phases):
- *   - Region control:     <button data-seed-region="highveld" data-seed-region-label="Highveld" aria-pressed="false">
- *   - Container toggle:    <input type="checkbox" data-seed-container>
- *   - Postcode lookup:     <input data-seed-postal> (+ optional <button data-seed-postal-submit>)
+ * Climate region vs containers
+ * ----------------------------
+ * The picker offers three climate regions (western-cape, highveld,
+ * kzn-coast-lowveld) plus a "containers & balcony" checkbox. The data model
+ * also has a `container-balcony` region with its own sheltered-pot month list.
+ * Interpretation (pending client confirmation): the climate region is stored in
+ * `sow_region`; the checkbox is stored in `sow_container`; when containers is on
+ * the EFFECTIVE region becomes `container-balcony` for month lookups, while
+ * `sow.container` separately flags which packets suit pots. Flip
+ * `effectiveRegion()` if this should behave differently.
+ *
+ * DOM contracts used by sections:
+ *   - Region control:      <button data-seed-region="highveld" data-seed-region-label="Highveld" aria-pressed="false">
+ *   - Containers toggle:   <input type="checkbox" data-seed-container>
+ *   - Postcode lookup:     <input data-seed-postal> (+ optional [data-seed-postal-submit])
  *   - Region-aware item:   <article data-seed-region-aware
- *                             data-months-western-cape="8,9,10,11,12,1,2,3,4"
- *                             data-months-highveld="…" data-months-kzn-coast-lowveld="…"
- *                             data-months-container-balcony="…">
- *                           Add data-seed-region-filter to hide the item when it is
- *                           not in season for the saved region.
+ *                             data-months-western-cape="…" data-months-highveld="…"
+ *                             data-months-kzn-coast-lowveld="…" data-months-container-balcony="…">
+ *                           Add data-seed-region-filter to hide out-of-season items.
  *   - "Sow now" badge:     [data-seed-sow-badge] inside a region-aware item.
  *   - Region name echo:    [data-seed-region-name]
  *   - Current month echo:  [data-seed-month-name]
  *   - Newsletter tag field:[data-seed-region-tag] → value becomes "region-<handle>"
  */
 
-const STORAGE_KEY = 'seed:region';
-const CONTAINER_KEY = 'seed:container';
+const STORAGE_KEY = 'sow_region';
+const CONTAINER_KEY = 'sow_container';
+const CONTAINER_HANDLE = 'container-balcony';
 const TZ = 'Africa/Johannesburg';
 const CHANGE_EVENT = 'seed:region:change';
 
@@ -34,7 +43,7 @@ const REGION_NAMES = {
   'western-cape': 'Western Cape',
   'highveld': 'Highveld',
   'kzn-coast-lowveld': 'KZN Coast & Lowveld',
-  'container-balcony': 'Container & balcony',
+  'container-balcony': 'Containers & balcony',
 };
 
 const MONTHS = [
@@ -42,7 +51,7 @@ const MONTHS = [
   'July', 'August', 'September', 'October', 'November', 'December',
 ];
 
-let postalRanges = null;
+let postalData = null;
 
 /* --------------------------------------------------------------- storage */
 
@@ -62,12 +71,18 @@ function getContainer() {
   }
 }
 
+/** The region used for month lookups: containers overrides the climate region. */
+function effectiveRegion() {
+  if (getContainer()) return CONTAINER_HANDLE;
+  return getRegion();
+}
+
 function storeRegion(handle) {
   try {
     if (handle) localStorage.setItem(STORAGE_KEY, handle);
     else localStorage.removeItem(STORAGE_KEY);
   } catch (e) {
-    /* storage blocked — in-memory for this page only */
+    /* storage blocked — this page only */
   }
 }
 
@@ -75,8 +90,7 @@ function storeRegion(handle) {
 
 function currentMonth() {
   try {
-    const m = new Intl.DateTimeFormat('en-ZA', { timeZone: TZ, month: 'numeric' }).format(new Date());
-    return Number(m);
+    return Number(new Intl.DateTimeFormat('en-ZA', { timeZone: TZ, month: 'numeric' }).format(new Date()));
   } catch (e) {
     return new Date().getMonth() + 1;
   }
@@ -91,30 +105,23 @@ function regionName(handle) {
 function monthsFor(el, handle) {
   const raw = el.getAttribute(`data-months-${handle}`);
   if (!raw) return [];
-  return raw
-    .split(',')
-    .map((n) => Number(n.trim()))
-    .filter((n) => n >= 1 && n <= 12);
+  return raw.split(',').map((n) => Number(n.trim())).filter((n) => n >= 1 && n <= 12);
 }
 
 /* -------------------------------------------------------- region-aware DOM */
 
 function applyRegionAware(root = document) {
-  const handle = getRegion();
+  const handle = effectiveRegion();
   const month = currentMonth();
-  const items = root.querySelectorAll('[data-seed-region-aware]');
 
-  items.forEach((el) => {
+  root.querySelectorAll('[data-seed-region-aware]').forEach((el) => {
     const months = handle ? monthsFor(el, handle) : [];
     const inSeason = handle ? months.includes(month) : false;
 
-    // Hide out-of-season items only where the section opted into filtering.
     if (el.hasAttribute('data-seed-region-filter')) {
       el.hidden = handle ? !inSeason : false;
     }
-
     el.classList.toggle('is-sow-now', inSeason);
-
     el.querySelectorAll('[data-seed-sow-badge]').forEach((badge) => {
       badge.hidden = !inSeason;
     });
@@ -122,8 +129,9 @@ function applyRegionAware(root = document) {
 }
 
 function updateEchoes() {
-  const handle = getRegion();
-  const name = regionName(handle);
+  const climate = getRegion();
+  const effective = effectiveRegion();
+  const name = regionName(effective);
 
   document.querySelectorAll('[data-seed-region-name]').forEach((el) => {
     el.textContent = name;
@@ -135,12 +143,15 @@ function updateEchoes() {
   });
 
   document.querySelectorAll('[data-seed-region-tag]').forEach((el) => {
-    if ('value' in el) el.value = handle ? `region-${handle}` : '';
+    if ('value' in el) el.value = effective ? `region-${effective}` : '';
   });
 
-  // Reflect pressed state on every region control.
+  // Climate buttons reflect the stored climate region; containers box reflects its flag.
   document.querySelectorAll('[data-seed-region]').forEach((btn) => {
-    btn.setAttribute('aria-pressed', String(btn.getAttribute('data-seed-region') === handle));
+    btn.setAttribute('aria-pressed', String(btn.getAttribute('data-seed-region') === climate));
+  });
+  document.querySelectorAll('[data-seed-container]').forEach((box) => {
+    if ('checked' in box) box.checked = getContainer();
   });
 }
 
@@ -155,30 +166,28 @@ async function syncCartAttribute(handle) {
       body: JSON.stringify({ attributes: { Region: regionName(handle) || handle } }),
     });
   } catch (e) {
-    /* best effort — a failed cart sync must never block the UI */
+    /* best effort — never block the UI on cart sync */
   }
 }
 
 /* ---------------------------------------------------------------- postal */
 
-async function loadPostalRanges() {
-  if (postalRanges) return postalRanges;
+async function loadPostalData() {
+  if (postalData) return postalData;
   const url = window.SEED_REGION_POSTAL_URL;
-  if (!url) return (postalRanges = []);
+  if (!url) return (postalData = { regions: [], fallback: '' });
   try {
-    const res = await fetch(url);
-    const data = await res.json();
-    postalRanges = data;
+    postalData = await (await fetch(url)).json();
   } catch (e) {
-    postalRanges = { regions: [], fallback: '' };
+    postalData = { regions: [], fallback: '' };
   }
-  return postalRanges;
+  return postalData;
 }
 
 async function postalToRegion(code) {
   const n = Number(String(code).trim().slice(0, 4));
   if (!n) return '';
-  const map = await loadPostalRanges();
+  const map = await loadPostalData();
   for (const region of map.regions || []) {
     for (const [min, max] of region.ranges || []) {
       if (n >= min && n <= max) return region.handle;
@@ -196,9 +205,8 @@ function setRegion(handle, { persist = true, syncCart = true } = {}) {
 
   applyRegionAware(document);
   updateEchoes();
-
-  document.dispatchEvent(new CustomEvent(CHANGE_EVENT, { detail: { region: handle } }));
-  if (syncCart && handle) syncCartAttribute(handle);
+  document.dispatchEvent(new CustomEvent(CHANGE_EVENT, { detail: { region: handle, effective: effectiveRegion() } }));
+  if (syncCart) syncCartAttribute(effectiveRegion());
 }
 
 function setContainer(on) {
@@ -208,6 +216,10 @@ function setContainer(on) {
     /* ignore */
   }
   document.documentElement.toggleAttribute('data-seed-container', !!on);
+  applyRegionAware(document);
+  updateEchoes();
+  document.dispatchEvent(new CustomEvent(CHANGE_EVENT, { detail: { region: getRegion(), effective: effectiveRegion() } }));
+  syncCartAttribute(effectiveRegion());
 }
 
 /* ----------------------------------------------------------------- bind */
@@ -231,10 +243,9 @@ function bindControls(root = document) {
     const submit = async () => {
       const handle = await postalToRegion(input.value);
       if (handle) setRegion(handle);
+      input.dispatchEvent(new CustomEvent('seed:postal:result', { bubbles: true, detail: { region: handle } }));
     };
-    const trigger = input.hasAttribute('data-seed-postal-submit-id')
-      ? document.getElementById(input.getAttribute('data-seed-postal-submit-id'))
-      : input.closest('form')?.querySelector('[data-seed-postal-submit]');
+    const trigger = input.closest('form, [data-seed-picker]')?.querySelector('[data-seed-postal-submit]');
     if (trigger) {
       trigger.addEventListener('click', (e) => {
         e.preventDefault();
@@ -259,13 +270,12 @@ function init() {
   if (saved) document.documentElement.setAttribute('data-seed-region', saved);
   if (getContainer()) document.documentElement.toggleAttribute('data-seed-container', true);
   refresh(document);
-
-  // Re-bind sections re-rendered by the theme editor.
   document.addEventListener('shopify:section:load', (e) => refresh(e.target || document));
 }
 
 window.SeedRegion = {
   get: getRegion,
+  effective: effectiveRegion,
   set: setRegion,
   setContainer,
   getContainer,

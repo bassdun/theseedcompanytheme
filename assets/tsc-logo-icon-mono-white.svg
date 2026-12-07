@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 241 352" fill="none" role="img" aria-label="The Seed Company mark">
+
+  <defs>
+    <clipPath id="seed"><path d="M 120,0 C 107,4  0,115  0,216 C 0,267.5  35,345  120,352 C 205,345  240,267.5  240,216 C 240,115  133,4  120,0 Z"/></clipPath>
+  </defs>
+  <g clip-path="url(#seed)">
+    <path fill="#FFFFFF" d="M 120,0 L 115,18 L 111,142 L 28,240 L 15,278 L -40,300 L -40,-20 Z"/>
+    <path fill="#FFFFFF" d="M 120,0 L 125,18 L 126,138 L 237,226 L 280,220 L 280,-20 Z"/>
+    <path fill="#FFFFFF" d="M 237,246 L 160,236 L 126,274 L 126,380 L 280,380 L 280,240 Z"/>
+    <path fill="#FFFFFF" d="M 101,166 L 114,218 L 114,326 L 53,240 Z"/>
+    <path fill="#FFFFFF" d="M 40,241 L 114,347 L 120,390 L -40,390 L 15,278 Z"/>
+  </g>
+
+</svg>
