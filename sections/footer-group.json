@@ -20,11 +20,11 @@
         },
         "col_help": {
           "type": "link_list",
-          "settings": { "heading": "Help", "menu": "" }
+          "settings": { "heading": "Help", "menu": "footer-help" }
         },
         "col_company": {
           "type": "link_list",
-          "settings": { "heading": "Company", "menu": "" }
+          "settings": { "heading": "Company", "menu": "footer-company" }
         },
         "contact": {
           "type": "contact",
