@@ -1,0 +1,201 @@
+{% comment %}
+  Section contract — Featured kit (bespoke, The Seed Company).
+
+  One kit, chosen for the page's region. One shared template serves the general
+  page and the four region landing pages; the region is read from the page
+  handle (sow-now-<region>). The kit is resolved from the Kits collection by its
+  sow.region metafield, so no per-page configuration is needed; the general page
+  falls back to the container kit. A merchant can override with the fallback kit
+  setting. Renders nothing when no kit resolves, so the page has no empty band.
+
+  @example page.sow-now.json, below the grid.
+{% endcomment %}
+
+{%- liquid
+  assign scheme = section.settings.color_scheme
+
+  assign page_region = ''
+  if template.name == 'page'
+    case page.handle
+      when 'sow-now-western-cape'
+        assign page_region = 'western-cape'
+      when 'sow-now-highveld'
+        assign page_region = 'highveld'
+      when 'sow-now-kzn-coast-lowveld'
+        assign page_region = 'kzn-coast-lowveld'
+      when 'sow-now-container-balcony'
+        assign page_region = 'container-balcony'
+    endcase
+  endif
+
+  assign target = page_region
+  if target == blank
+    assign target = section.settings.general_region | default: 'container-balcony'
+  endif
+
+  assign kit = blank
+  assign kits_col = collections['kits']
+  if kits_col != blank
+    for p in kits_col.products
+      if p.metafields.sow.region.value == target
+        assign kit = p
+        break
+      endif
+    endfor
+  endif
+  if kit == blank
+    assign kit = all_products[section.settings.fallback_kit]
+  endif
+
+  assign packet_count = kit.metafields.sow.packet_count.value
+-%}
+
+{%- if kit != blank -%}
+  <div
+    class="seed-section seed-featured-kit seed-scheme-{{ scheme }}"
+    style="--seed-pad-top: {{ section.settings.padding_top }}px; --seed-pad-bottom: {{ section.settings.padding_bottom }}px;"
+  >
+    <div class="seed-container seed-featured-kit__inner">
+      <div class="seed-featured-kit__media">
+        {%- if section.settings.image != blank -%}
+          {{
+            section.settings.image
+            | image_url: width: 1200
+            | image_tag:
+              widths: '420, 620, 820, 1040, 1200',
+              sizes: '(min-width: 750px) 46vw, 92vw',
+              loading: 'lazy',
+              class: 'seed-featured-kit__img',
+              alt: section.settings.image.alt | default: kit.title
+          }}
+        {%- elsif kit.featured_image != blank -%}
+          {{
+            kit.featured_image
+            | image_url: width: 1200
+            | image_tag:
+              widths: '420, 620, 820, 1040, 1200',
+              sizes: '(min-width: 750px) 46vw, 92vw',
+              loading: 'lazy',
+              class: 'seed-featured-kit__img',
+              alt: kit.featured_image.alt | default: kit.title
+          }}
+        {%- else -%}
+          <span class="seed-featured-kit__art" aria-hidden="true">
+            <svg viewBox="0 0 240 180" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="44" y="34" width="70" height="112" rx="6" fill="var(--seed-white)" transform="rotate(-10 79 90)"/>
+              <rect x="92" y="30" width="70" height="116" rx="6" fill="var(--seed-white)"/>
+              <rect x="140" y="34" width="70" height="112" rx="6" fill="var(--seed-white)" transform="rotate(10 175 90)"/>
+              <path d="M92 58h70"/><path d="M127 118V84"/>
+              <path d="M127 100c0-12 10-18 20-18 0 12-9 18-20 18z"/><path d="M127 110c0-9-9-14-17-14 0 9 8 14 17 14z"/>
+            </svg>
+          </span>
+        {%- endif -%}
+      </div>
+
+      <div class="seed-featured-kit__body">
+        <span class="seed-badge seed-badge--kit seed-featured-kit__tag">Kit{% if packet_count %} &middot; {{ packet_count }} packets{% endif %}</span>
+        <h2 class="seed-h2 seed-featured-kit__title">
+          <a class="seed-featured-kit__title-link" href="{{ kit.url }}">{{ kit.title | escape }}</a>
+        </h2>
+        {%- if section.settings.text != blank -%}
+          <div class="seed-featured-kit__text">{{ section.settings.text }}</div>
+        {%- endif -%}
+        <div class="seed-featured-kit__foot">
+          <span class="seed-featured-kit__price">{{ kit.price | money }}</span>
+          <a class="seed-btn seed-btn--primary" href="{{ kit.url }}">{{ section.settings.button_label | default: 'View kit' | escape }}</a>
+        </div>
+      </div>
+    </div>
+  </div>
+{%- endif -%}
+
+{% stylesheet %}
+  .seed-featured-kit__inner {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr));
+    gap: 32px 48px;
+    align-items: center;
+  }
+  .seed-featured-kit__media {
+    aspect-ratio: 3 / 2;
+    border-radius: var(--seed-radius-card);
+    overflow: hidden;
+    background: var(--seed-tint);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+  }
+  .seed-featured-kit__img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .seed-featured-kit__art { display: flex; width: 70%; color: var(--seed-teal); }
+  .seed-featured-kit__art svg { width: 100%; height: auto; }
+  .seed-featured-kit__body {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    align-items: flex-start;
+    min-width: 0;
+  }
+  .seed-featured-kit__body > * { margin: 0; }
+  .seed-featured-kit__title-link { color: inherit; text-decoration: none; }
+  .seed-featured-kit__title-link:hover { color: var(--seed-teal); }
+  .seed-scheme-4 .seed-featured-kit__title-link:hover { color: var(--seed-off-white); }
+  .seed-featured-kit__text { max-width: 52ch; }
+  .seed-featured-kit__foot {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 24px;
+    align-items: center;
+  }
+  .seed-featured-kit__price { font-weight: var(--seed-weight-heading); font-size: 28px; }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "Featured kit",
+  "tag": "section",
+  "settings": [
+    { "type": "paragraph", "content": "The kit is chosen automatically from the Kits collection by its region (sow.region), based on the page handle. Set a fallback for the general page or when no regional kit is found." },
+    {
+      "type": "richtext",
+      "id": "text",
+      "label": "Text",
+      "default": "<p>The quick way to start — ten sealed Kirchhoffs packets chosen for your region, most of them ready to sow this season.</p>"
+    },
+    { "type": "text", "id": "button_label", "label": "Button label", "default": "View kit" },
+    { "type": "image_picker", "id": "image", "label": "Image", "info": "Optional. Falls back to the kit's own image, then an illustration." },
+    { "type": "header", "content": "Resolution" },
+    {
+      "type": "select",
+      "id": "general_region",
+      "label": "General-page kit region",
+      "options": [
+        { "value": "container-balcony", "label": "Containers & balcony" },
+        { "value": "western-cape", "label": "Western Cape" },
+        { "value": "highveld", "label": "Highveld" },
+        { "value": "kzn-coast-lowveld", "label": "KZN Coast & Lowveld" }
+      ],
+      "default": "container-balcony"
+    },
+    { "type": "product", "id": "fallback_kit", "label": "Fallback kit", "info": "Used if no kit in the Kits collection matches the region." },
+    { "type": "header", "content": "Appearance" },
+    {
+      "type": "select",
+      "id": "color_scheme",
+      "label": "Colour scheme",
+      "options": [
+        { "value": "1", "label": "Off-white" },
+        { "value": "2", "label": "White" },
+        { "value": "3", "label": "Sage tint" },
+        { "value": "4", "label": "Deep teal" }
+      ],
+      "default": "2"
+    },
+    { "type": "range", "id": "padding_top", "label": "Padding top", "min": 0, "max": 160, "step": 4, "unit": "px", "default": 80 },
+    { "type": "range", "id": "padding_bottom", "label": "Padding bottom", "min": 0, "max": 160, "step": 4, "unit": "px", "default": 80 }
+  ],
+  "presets": [
+    { "name": "Featured kit" }
+  ]
+}
+{% endschema %}

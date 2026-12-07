@@ -1,0 +1,72 @@
+{
+  "sections": {
+    "header": {
+      "type": "sow-now-header",
+      "settings": {
+        "color_scheme": "4",
+        "padding_top": 64,
+        "padding_bottom": 72
+      }
+    },
+    "grid": {
+      "type": "sow-now-grid",
+      "settings": {
+        "collection": "sow-now",
+        "show_filters": true,
+        "limit": 24,
+        "region_filter": true,
+        "show_featured_kit": false,
+        "heading": "What to sow now",
+        "note": "Sowing windows are a practical guide for home gardeners, not a climate model.",
+        "color_scheme": "1",
+        "padding_top": 48,
+        "padding_bottom": 64
+      }
+    },
+    "featured_kit": {
+      "type": "featured-kit",
+      "settings": {
+        "general_region": "container-balcony",
+        "color_scheme": "2",
+        "padding_top": 72,
+        "padding_bottom": 72
+      }
+    },
+    "coming_next": {
+      "type": "coming-next",
+      "settings": {
+        "collection": "sow-now",
+        "limit": 4,
+        "color_scheme": "3",
+        "padding_top": 56,
+        "padding_bottom": 56
+      }
+    },
+    "featured_guide": {
+      "type": "featured-guide",
+      "settings": {
+        "eyebrow": "Sowing guide",
+        "image_position": "left",
+        "all_label": "All sowing guides",
+        "all_link": "/blogs/sowing-guides",
+        "color_scheme": "1",
+        "padding_top": 72,
+        "padding_bottom": 72
+      }
+    },
+    "newsletter": {
+      "type": "newsletter",
+      "settings": {
+        "color_scheme": "4"
+      }
+    }
+  },
+  "order": [
+    "header",
+    "grid",
+    "featured_kit",
+    "coming_next",
+    "featured_guide",
+    "newsletter"
+  ]
+}

@@ -11,6 +11,9 @@
     reveals the badge and (with region_filter) hides out-of-season cards.
   @param {boolean} [region_filter] - With region_aware, hide this card when it
     is not in season for the saved region. Default follows region_aware.
+  @param {boolean} [filter_data] - When true, tag the card data-seed-sow-card
+    and expose data-category/data-beginner/data-container so the sow-now grid's
+    client-side filters (assets/seed-sow-filter.js) can show and hide it.
   @param {string} [sizes] - Responsive sizes attribute for the image.
   @param {string} [loading] - Image loading attr ("lazy" default).
 
@@ -40,6 +43,8 @@
   if region_filter == nil
     assign region_filter = do_region
   endif
+  assign do_filter_data = filter_data | default: false
+  assign card_category = m.category.value | default: product.type | downcase | strip
   assign card_sizes = sizes | default: '(min-width: 990px) 20vw, (min-width: 750px) 30vw, 45vw'
   assign card_loading = loading | default: 'lazy'
 -%}
@@ -53,6 +58,12 @@
     data-months-highveld="{{ m.months_highveld.value | join: ',' }}"
     data-months-kzn-coast-lowveld="{{ m.months_kzn_coast_lowveld.value | join: ',' }}"
     data-months-container-balcony="{{ m.months_container.value | join: ',' }}"
+  {% endif %}
+  {% if do_filter_data %}
+    data-seed-sow-card
+    data-category="{{ card_category | escape }}"
+    data-beginner="{% if m.beginner.value %}true{% else %}false{% endif %}"
+    data-container="{% if m.container.value %}true{% else %}false{% endif %}"
   {% endif %}
 >
   <a class="seed-pcard__media" href="{{ product.url }}" tabindex="-1" aria-hidden="true">
