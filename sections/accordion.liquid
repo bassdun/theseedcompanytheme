@@ -1,0 +1,176 @@
+{% comment %}
+  Section contract — Accordion (bespoke, The Seed Company).
+
+  Native <details>/<summary> rows for sowing instructions (and reusable for any
+  Q&A list). Each "Row" block has a heading and takes its body from a sow.*
+  rich-text instruction metafield when one is chosen and present, otherwise from
+  the block's own rich text. A row with neither is not rendered, and when no row
+  resolves the section hides itself (hide_when_empty). No JavaScript — the native
+  disclosure handles open/close and keyboard behaviour.
+
+  @example
+  product.json → "How to sow it", rows bound to sow.instructions_* metafields.
+{% endcomment %}
+
+{%- liquid
+  assign scheme = section.settings.color_scheme
+
+  if product == blank and request.visual_preview_mode
+    assign product = collections.all.products.first
+  endif
+
+  assign m = product.metafields.sow
+-%}
+
+{%- capture rows_html -%}
+  {%- for block in section.blocks -%}
+    {%- if block.type == 'row' -%}
+      {%- liquid
+        assign key = block.settings.key
+        assign show = false
+        assign use_meta = false
+        if key != 'none' and m[key] != blank
+          assign show = true
+          assign use_meta = true
+        elsif block.settings.text != blank
+          assign show = true
+        endif
+      -%}
+      {%- if show -%}
+        <details class="seed-acc__row"{% if block.settings.open_by_default %} open{% endif %} {{ block.shopify_attributes }}>
+          <summary class="seed-acc__summary">
+            <span class="seed-acc__q">{{ block.settings.heading | escape }}</span>
+            <span class="seed-acc__chev svg-wrapper" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+            </span>
+          </summary>
+          <div class="seed-acc__body rte">
+            {%- if use_meta -%}{{ m[key] }}{%- else -%}{{ block.settings.text }}{%- endif -%}
+          </div>
+        </details>
+      {%- endif -%}
+    {%- endif -%}
+  {%- endfor -%}
+{%- endcapture -%}
+
+{%- assign has_rows = false -%}
+{%- if rows_html contains 'seed-acc__row' -%}
+  {%- assign has_rows = true -%}
+{%- endif -%}
+
+{%- unless section.settings.hide_when_empty and has_rows == false -%}
+  <div
+    class="seed-section seed-acc seed-scheme-{{ scheme }}"
+    style="--seed-pad-top: {{ section.settings.padding_top }}px; --seed-pad-bottom: {{ section.settings.padding_bottom }}px;"
+  >
+    <div class="seed-container seed-acc__inner">
+      {%- if section.settings.heading != blank -%}
+        <h2 class="seed-h2 seed-acc__title">{{ section.settings.heading | escape }}</h2>
+      {%- endif -%}
+
+      {%- if has_rows -%}
+        <div class="seed-acc__list">{{ rows_html }}</div>
+      {%- else -%}
+        <p class="seed-small">Sowing instructions will appear here once they are added.</p>
+      {%- endif -%}
+    </div>
+  </div>
+{%- endunless -%}
+
+{% stylesheet %}
+  .seed-acc__inner { display: flex; flex-direction: column; gap: 16px; max-width: 760px; }
+  .seed-acc__title { margin: 0; }
+  .seed-acc__list { display: flex; flex-direction: column; gap: 8px; }
+  .seed-acc__row {
+    border: 1px solid var(--seed-border);
+    border-radius: var(--seed-radius-control);
+    background: var(--seed-surface);
+    padding: 0 16px;
+  }
+  .seed-acc__summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 52px;
+    cursor: pointer;
+    list-style: none;
+    font-family: var(--seed-font-display);
+    font-weight: var(--seed-weight-heading);
+    font-size: 18px;
+  }
+  .seed-acc__summary::-webkit-details-marker { display: none; }
+  .seed-acc__summary:focus-visible { outline: 3px solid var(--seed-accent); outline-offset: 3px; }
+  .seed-acc__chev { display: inline-flex; flex: none; color: var(--seed-fg-2); transition: transform var(--seed-duration) var(--seed-ease); }
+  .seed-acc__row[open] .seed-acc__chev { transform: rotate(180deg); }
+  .seed-acc__body { padding-block: 0 16px; }
+  .seed-acc__body > :first-child { margin-block-start: 0; }
+  .seed-acc__body > :last-child { margin-block-end: 0; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .seed-acc__chev { transition: none; }
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "Accordion",
+  "tag": "section",
+  "blocks": [
+    {
+      "type": "row",
+      "name": "Row",
+      "settings": [
+        { "type": "text", "id": "heading", "label": "Heading", "default": "Heading" },
+        {
+          "type": "select",
+          "id": "key",
+          "label": "Body from metafield",
+          "options": [
+            { "value": "none", "label": "Use the rich text below" },
+            { "value": "instructions_prepare", "label": "Before you sow (sow.instructions_prepare)" },
+            { "value": "instructions_sow", "label": "Sowing (sow.instructions_sow)" },
+            { "value": "instructions_care", "label": "Thinning and care (sow.instructions_care)" },
+            { "value": "instructions_harvest", "label": "Harvest (sow.instructions_harvest)" }
+          ],
+          "default": "none"
+        },
+        { "type": "richtext", "id": "text", "label": "Rich text (fallback)", "info": "Used when no metafield is chosen, or the chosen metafield is empty." },
+        { "type": "checkbox", "id": "open_by_default", "label": "Open by default", "default": false }
+      ]
+    }
+  ],
+  "max_blocks": 8,
+  "settings": [
+    { "type": "text", "id": "heading", "label": "Heading", "default": "How to sow it" },
+    { "type": "checkbox", "id": "hide_when_empty", "label": "Hide the section when no rows have content", "default": true },
+    { "type": "header", "content": "Appearance" },
+    {
+      "type": "select",
+      "id": "color_scheme",
+      "label": "Colour scheme",
+      "options": [
+        { "value": "1", "label": "Off-white" },
+        { "value": "2", "label": "White" },
+        { "value": "3", "label": "Sage tint" },
+        { "value": "4", "label": "Deep teal" }
+      ],
+      "default": "1"
+    },
+    { "type": "range", "id": "padding_top", "label": "Padding top", "min": 0, "max": 160, "step": 4, "unit": "px", "default": 72 },
+    { "type": "range", "id": "padding_bottom", "label": "Padding bottom", "min": 0, "max": 160, "step": 4, "unit": "px", "default": 72 }
+  ],
+  "presets": [
+    {
+      "name": "Accordion",
+      "blocks": [
+        { "type": "row", "settings": { "heading": "Before you sow", "key": "instructions_prepare", "open_by_default": true } },
+        { "type": "row", "settings": { "heading": "Sowing", "key": "instructions_sow" } },
+        { "type": "row", "settings": { "heading": "Thinning and care", "key": "instructions_care" } },
+        { "type": "row", "settings": { "heading": "Harvest", "key": "instructions_harvest" } }
+      ]
+    }
+  ],
+  "enabled_on": { "templates": ["product"] }
+}
+{% endschema %}

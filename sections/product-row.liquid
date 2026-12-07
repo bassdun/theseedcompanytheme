@@ -14,11 +14,15 @@
   assign scheme = section.settings.color_scheme
   assign source = section.settings.source | default: 'collection'
 
-  if source == 'kit_contents'
+  if source == 'kit_contents' or source == 'in_kits'
     if product == blank and request.visual_preview_mode
       assign product = collections.all.products.first
     endif
-    assign items = product.metafields.sow.kit_contents.value
+    if source == 'in_kits'
+      assign items = product.metafields.sow.in_kits.value
+    else
+      assign items = product.metafields.sow.kit_contents.value
+    endif
   else
     assign col = collections[section.settings.collection]
     if col != blank
@@ -101,7 +105,8 @@
       "label": "Source",
       "options": [
         { "value": "collection", "label": "A collection" },
-        { "value": "kit_contents", "label": "This kit's packets (sow.kit_contents)" }
+        { "value": "kit_contents", "label": "This kit's packets (sow.kit_contents)" },
+        { "value": "in_kits", "label": "Kits that include this packet (sow.in_kits)" }
       ],
       "default": "collection"
     },

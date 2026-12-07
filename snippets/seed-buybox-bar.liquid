@@ -1,0 +1,72 @@
+{% doc %}
+  Shared mobile sticky add-to-cart bar for the bespoke buy-box sections.
+
+  A fixed bottom bar shown on narrow viewports once the real buy button scrolls
+  out of view. assets/seed-buybox.js reveals it and forwards its button's click
+  to the real Horizon add-to-cart button (matched by data-testid), so checkout
+  semantics stay with the real form. Hooks:
+    [data-seed-buybar]                the bar
+    [data-seed-buybar-add]            the bar's button
+    [data-seed-buybar-target="<id>"]  the real button's data-testid to forward to
+  The bar must sit inside the section's [data-seed-buybox] wrapper, which also
+  holds [data-seed-buybar-watch] (the element whose visibility toggles the bar).
+
+  @param {object} product - The product (for the title and price).
+  @param {string} target - The real add-to-cart button's data-testid.
+  @param {string} add_to_cart_text - Button label (from the add-to-cart state).
+  @param {boolean} can_add_to_cart - Whether the product can be added.
+
+  @example
+  {% render 'seed-buybox-bar', product: product, target: 'packet-add-to-cart', add_to_cart_text: add_to_cart_text, can_add_to_cart: can_add_to_cart %}
+{% enddoc %}
+
+<div class="seed-buybar" data-seed-buybar data-seed-buybar-target="{{ target }}" hidden>
+  <div class="seed-buybar__inner">
+    <span class="seed-buybar__info">
+      <span class="seed-buybar__title">{{ product.title | escape }}</span>
+      <span class="seed-buybar__price">{{ product.price | money }}</span>
+    </span>
+    <button
+      type="button"
+      class="seed-btn seed-btn--primary seed-buybar__add"
+      data-seed-buybar-add
+      {% unless can_add_to_cart %}disabled{% endunless %}
+    >
+      {{ add_to_cart_text }}
+    </button>
+  </div>
+</div>
+
+{% stylesheet %}
+  .seed-buybar {
+    position: fixed;
+    inset-inline: 0;
+    inset-block-end: 0;
+    z-index: 30;
+    background: var(--seed-white);
+    border-block-start: 1px solid var(--seed-border);
+    box-shadow: 0 -6px 20px rgba(18, 33, 30, 0.08);
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+  }
+  .seed-buybar[hidden] { display: none; }
+  .seed-buybar__inner {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+  .seed-buybar__info { display: flex; flex-direction: column; min-width: 0; }
+  .seed-buybar__title {
+    font-weight: var(--seed-weight-ui);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .seed-buybar__price { font-size: var(--seed-text-small); color: var(--seed-fg-2); }
+  .seed-buybar__add { margin-inline-start: auto; flex: none; }
+
+  @media (min-width: 750px) {
+    .seed-buybar { display: none; }
+  }
+{% endstylesheet %}

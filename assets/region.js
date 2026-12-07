@@ -37,6 +37,9 @@
  *   - Sowing calendar:     [data-seed-cal-month="1".."12"] cells get .is-now on
  *                           the current month (reconciles the server highlight
  *                           on cached pages).
+ *   - Sow-range echo:      [data-seed-sow-range] carrying the four data-months-*
+ *                           lists is filled with a "Sow from <A> to <B>."
+ *                           sentence for the effective region (wrap-aware).
  */
 
 const STORAGE_KEY = 'sow_region';
@@ -143,6 +146,38 @@ function applyCalendar(root = document) {
   });
 }
 
+/** Human sowing phrase for a month list (wrap-aware), e.g. "Sow from August to April." */
+function sowSentence(months) {
+  const set = new Set((months || []).filter((n) => n >= 1 && n <= 12));
+  if (set.size === 0) return '';
+  if (set.size === 12) return 'Sow all year.';
+  const prevMonth = (n) => (n === 1 ? 12 : n - 1);
+  const nextMonth = (n) => (n === 12 ? 1 : n + 1);
+  const starts = [];
+  const ends = [];
+  for (let n = 1; n <= 12; n += 1) {
+    if (!set.has(n)) continue;
+    if (!set.has(prevMonth(n))) starts.push(n);
+    if (!set.has(nextMonth(n))) ends.push(n);
+  }
+  if (starts.length === 1 && ends.length === 1) {
+    return `Sow from ${MONTHS[starts[0] - 1]} to ${MONTHS[ends[0] - 1]}.`;
+  }
+  const names = [];
+  for (let n = 1; n <= 12; n += 1) if (set.has(n)) names.push(MONTHS[n - 1]);
+  return `Sow in ${names.join(', ')}.`;
+}
+
+/** Fill [data-seed-sow-range] with the sowing phrase for the effective region. */
+function applySowRange(root = document) {
+  const handle = effectiveRegion();
+  root.querySelectorAll('[data-seed-sow-range]').forEach((el) => {
+    const months = handle ? monthsFor(el, handle) : [];
+    if (months.length) el.textContent = sowSentence(months);
+    else el.textContent = handle ? "We don't have sowing months for this region yet." : '';
+  });
+}
+
 function updateEchoes() {
   const climate = getRegion();
   const effective = effectiveRegion();
@@ -232,6 +267,7 @@ function setRegion(handle, { persist = true, syncCart = true } = {}) {
   else document.documentElement.removeAttribute('data-seed-region');
 
   applyRegionAware(document);
+  applySowRange(document);
   updateEchoes();
   document.dispatchEvent(new CustomEvent(CHANGE_EVENT, { detail: { region: handle, effective: effectiveRegion() } }));
   if (syncCart) syncCartAttribute(effectiveRegion());
@@ -245,6 +281,7 @@ function setContainer(on) {
   }
   document.documentElement.toggleAttribute('data-seed-container', !!on);
   applyRegionAware(document);
+  applySowRange(document);
   updateEchoes();
   document.dispatchEvent(new CustomEvent(CHANGE_EVENT, { detail: { region: getRegion(), effective: effectiveRegion() } }));
   syncCartAttribute(effectiveRegion());
@@ -303,6 +340,7 @@ function refresh(root = document) {
   bindControls(root);
   applyRegionAware(root);
   applyCalendar(root);
+  applySowRange(root);
   updateEchoes();
 }
 

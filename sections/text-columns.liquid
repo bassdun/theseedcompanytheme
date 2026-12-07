@@ -2,10 +2,11 @@
   Section contract — Text columns (bespoke, The Seed Company).
 
   A reusable 2–3 column rich-text block, used on the kit page for "Who it's for"
-  and "What you also need", and available on the packet page for a variety story
-  or growing notes. Each "Column" block is an optional eyebrow, a heading and
-  rich text. Merchant-owned copy lives in the block settings (seed the kit's
-  sow.who_for / sow.also_need text here).
+  and "What you also need", and on the packet page for the variety story. Each
+  "Column" block is an optional eyebrow, a heading, and a body. The body is the
+  block's own rich text, or — when Body source names one — a sow.* product
+  metafield (story / who_for / also_need), falling back to the rich text when
+  that metafield is empty.
 
   @example
   product.kit.json, after the sowing calendar. Add 2 "Column" blocks.
@@ -13,6 +14,7 @@
 
 {%- liquid
   assign scheme = section.settings.color_scheme
+  assign m = product.metafields.sow
 -%}
 
 <div
@@ -28,6 +30,13 @@
       <div class="seed-tcols__grid">
         {%- for block in section.blocks -%}
           {%- if block.type == 'column' -%}
+            {%- liquid
+              assign body_source = block.settings.body_source | default: 'text'
+              assign body = block.settings.text
+              if body_source != 'text' and m[body_source] != blank
+                assign body = m[body_source]
+              endif
+            -%}
             <div class="seed-tcols__col" {{ block.shopify_attributes }}>
               {%- if block.settings.eyebrow != blank -%}
                 <span class="seed-eyebrow seed-tcols__eyebrow">{{ block.settings.eyebrow | escape }}</span>
@@ -35,8 +44,8 @@
               {%- if block.settings.heading != blank -%}
                 <h3 class="seed-h3">{{ block.settings.heading | escape }}</h3>
               {%- endif -%}
-              {%- if block.settings.text != blank -%}
-                <div class="seed-tcols__text rte">{{ block.settings.text }}</div>
+              {%- if body != blank -%}
+                <div class="seed-tcols__text rte">{{ body }}</div>
               {%- endif -%}
             </div>
           {%- endif -%}
@@ -76,7 +85,19 @@
       "settings": [
         { "type": "text", "id": "eyebrow", "label": "Eyebrow" },
         { "type": "text", "id": "heading", "label": "Heading", "default": "Heading" },
-        { "type": "richtext", "id": "text", "label": "Text", "default": "<p>Add your copy here.</p>" }
+        {
+          "type": "select",
+          "id": "body_source",
+          "label": "Body source",
+          "options": [
+            { "value": "text", "label": "The rich text below" },
+            { "value": "story", "label": "Variety story (sow.story)" },
+            { "value": "who_for", "label": "Who it's for (sow.who_for)" },
+            { "value": "also_need", "label": "What you also need (sow.also_need)" }
+          ],
+          "default": "text"
+        },
+        { "type": "richtext", "id": "text", "label": "Rich text", "info": "Shown when Body source is the rich text, or the chosen metafield is empty.", "default": "<p>Add your copy here.</p>" }
       ]
     }
   ],

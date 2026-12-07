@@ -10,9 +10,10 @@
   delivery note), an optional gift note that rides along as the "Gift note"
   line item property, a trust line, and a mobile sticky add-to-cart bar.
 
-  The gallery swap, gift-note name toggle (so an empty note never attaches) and
-  sticky bar are progressive enhancements from assets/seed-kit.js; everything is
-  usable without JavaScript.
+  The gallery and sticky bar are the shared snippets seed-buybox-gallery and
+  seed-buybox-bar; the gallery swap, gift-note name toggle (so an empty note
+  never attaches) and sticky bar are progressive enhancements from
+  assets/seed-buybox.js. Everything is usable without JavaScript.
 
   @example
   product.kit.json → first section, on a product whose type is "Kit".
@@ -66,68 +67,16 @@
 
   assign form_id = 'MainKit-ProductForm-' | append: section.id
   assign submit_id = 'MainKit-Submit-' | append: section.id
-  assign main_image = product.featured_image
 -%}
 
 <div
   class="seed-section seed-mainkit seed-scheme-{{ scheme }}"
   style="--seed-pad-top: {{ section.settings.padding_top }}px; --seed-pad-bottom: {{ section.settings.padding_bottom }}px;"
+  data-seed-buybox
 >
   <div class="seed-container seed-mainkit__inner">
     {%- comment -%} ------------------------------------------------ gallery {%- endcomment -%}
-    <div class="seed-mainkit__gallery" data-seed-gallery>
-      <div class="seed-mainkit__stage">
-        {%- if main_image -%}
-          {{
-            main_image
-            | image_url: width: 1400
-            | image_tag:
-              widths: '420, 600, 800, 1000, 1200, 1400',
-              sizes: '(min-width: 750px) 50vw, 100vw',
-              loading: 'eager',
-              fetchpriority: 'high',
-              class: 'seed-mainkit__img',
-              alt: main_image.alt | default: product.title,
-              data-seed-gallery-main: ''
-          }}
-        {%- else -%}
-          <span class="seed-mainkit__ph" aria-hidden="true">
-            <svg viewBox="0 0 240 320" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="34" y="70" width="120" height="190" rx="8" fill="var(--seed-white)" transform="rotate(-12 94 165)"/>
-              <rect x="86" y="70" width="120" height="190" rx="8" fill="var(--seed-white)" transform="rotate(12 146 165)"/>
-              <rect x="60" y="56" width="120" height="200" rx="8" fill="var(--seed-white)"/>
-              <path d="M60 82h120"/><path d="M120 196v-46"/>
-              <path d="M120 168c0-18 16-28 30-28 0 18-14 28-30 28z"/><path d="M120 182c0-14-14-22-26-22 0 14 12 22 26 22z"/>
-              <path d="M88 224h64"/>
-            </svg>
-          </span>
-        {%- endif -%}
-      </div>
-
-      {%- if product.images.size > 1 -%}
-        <ul class="seed-mainkit__thumbs" role="list">
-          {%- for image in product.images limit: 6 -%}
-            <li>
-              <button
-                type="button"
-                class="seed-mainkit__thumb{% if image.id == main_image.id %} is-active{% endif %}"
-                data-seed-gallery-thumb
-                data-full="{{ image | image_url: width: 1400 }}"
-                aria-label="Show image {{ forloop.index }}"
-              >
-                <img
-                  src="{{ image | image_url: width: 180 }}"
-                  width="90"
-                  height="113"
-                  loading="lazy"
-                  alt="{{ image.alt | escape }}"
-                >
-              </button>
-            </li>
-          {%- endfor -%}
-        </ul>
-      {%- endif -%}
-    </div>
+    {% render 'seed-buybox-gallery', product: product, art: 'kit' %}
 
     {%- comment -%} ------------------------------------------------ buy box {%- endcomment -%}
     <div class="seed-mainkit__buy">
@@ -182,7 +131,7 @@
             </div>
           </details>
 
-          <div class="product-form-buttons seed-mainkit__actions" ref="productFormButtons">
+          <div class="product-form-buttons seed-mainkit__actions" ref="productFormButtons" data-seed-buybar-watch>
             <span class="seed-mainkit__error hidden" ref="addToCartTextError">
               <span class="svg-wrapper">
                 {{- 'icon-error.svg' | inline_asset_content -}}
@@ -228,25 +177,15 @@
   </div>
 
   {%- comment -%} ----------------------------------------- mobile sticky bar {%- endcomment -%}
-  <div class="seed-mainkit__sticky" data-seed-sticky hidden>
-    <div class="seed-mainkit__sticky-inner">
-      <span class="seed-mainkit__sticky-info">
-        <span class="seed-mainkit__sticky-title">{{ product.title | escape }}</span>
-        <span class="seed-mainkit__sticky-price">{{ product.price | money }}</span>
-      </span>
-      <button
-        type="button"
-        class="seed-btn seed-btn--primary seed-mainkit__sticky-add"
-        data-seed-sticky-add
-        {% unless can_add_to_cart %}disabled{% endunless %}
-      >
-        {{ add_to_cart_text }}
-      </button>
-    </div>
-  </div>
+  {% render 'seed-buybox-bar',
+    product: product,
+    target: 'kit-add-to-cart',
+    add_to_cart_text: add_to_cart_text,
+    can_add_to_cart: can_add_to_cart
+  %}
 </div>
 
-<script src="{{ 'seed-kit.js' | asset_url }}" type="module" fetchpriority="low"></script>
+<script src="{{ 'seed-buybox.js' | asset_url }}" type="module" fetchpriority="low"></script>
 
 {% stylesheet %}
   .seed-mainkit__inner {
@@ -254,42 +193,6 @@
     gap: 32px;
     align-items: start;
   }
-  .seed-mainkit__gallery { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-  .seed-mainkit__stage {
-    aspect-ratio: 4 / 5;
-    border-radius: var(--seed-radius-card);
-    overflow: hidden;
-    background: var(--seed-tint);
-  }
-  .seed-mainkit__img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .seed-mainkit__ph {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 100%;
-    height: 100%;
-    color: var(--seed-teal);
-  }
-  .seed-mainkit__ph svg { width: 45%; height: auto; }
-  .seed-mainkit__thumbs {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-  .seed-mainkit__thumb {
-    padding: 0;
-    border: 2px solid transparent;
-    border-radius: var(--seed-radius-control);
-    background: var(--seed-tint);
-    overflow: hidden;
-    cursor: pointer;
-    line-height: 0;
-  }
-  .seed-mainkit__thumb img { width: 64px; height: auto; display: block; }
-  .seed-mainkit__thumb.is-active { border-color: var(--seed-teal); }
 
   .seed-mainkit__buy { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
   .seed-mainkit__buy > * { margin: 0; }
@@ -363,38 +266,8 @@
   }
   .seed-mainkit__trust .svg-wrapper { color: var(--seed-accent); display: inline-flex; flex: none; }
 
-  /* Mobile sticky add-to-cart bar (revealed by seed-kit.js). */
-  .seed-mainkit__sticky {
-    position: fixed;
-    inset-inline: 0;
-    inset-block-end: 0;
-    z-index: 30;
-    background: var(--seed-white);
-    border-block-start: 1px solid var(--seed-border);
-    box-shadow: 0 -6px 20px rgba(18, 33, 30, 0.08);
-    padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
-  }
-  .seed-mainkit__sticky[hidden] { display: none; }
-  .seed-mainkit__sticky-inner {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    max-width: 1200px;
-    margin: 0 auto;
-  }
-  .seed-mainkit__sticky-info { display: flex; flex-direction: column; min-width: 0; }
-  .seed-mainkit__sticky-title {
-    font-weight: var(--seed-weight-ui);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .seed-mainkit__sticky-price { font-size: var(--seed-text-small); color: var(--seed-fg-2); }
-  .seed-mainkit__sticky-add { margin-inline-start: auto; flex: none; }
-
   @container (min-width: 750px) {
     .seed-mainkit__inner { grid-template-columns: 1fr 1fr; gap: 48px; }
-    .seed-mainkit__sticky { display: none; }
   }
 {% endstylesheet %}
 

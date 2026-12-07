@@ -1,18 +1,21 @@
 /**
- * The Seed Company — kit product page enhancements.
+ * The Seed Company — product buy-box enhancements (kit + packet).
  *
  * Plain, framework-light vanilla JS in the same spirit as region.js. Everything
  * here is a progressive enhancement over markup that already works without it:
  *
  *   - Gallery:    clicking a thumbnail swaps the main image.
  *                 ([data-seed-gallery] / [data-seed-gallery-thumb] / [data-seed-gallery-main])
- *   - Gift note:  the "Gift note" textarea only carries its name when it has
+ *   - Gift note:  a "Gift note" textarea only carries its name when it has
  *                 content, so an empty note never attaches to the line item.
  *                 ([data-seed-gift-note])
  *   - Sticky bar: on narrow viewports a fixed add-to-cart bar appears once the
- *                 main buy button scrolls out of view; its button forwards the
- *                 click to Horizon's real add-to-cart button.
- *                 ([data-seed-sticky] / [data-seed-sticky-add])
+ *                 real buy button scrolls out of view; its button forwards the
+ *                 click to Horizon's real add-to-cart button, matched by the
+ *                 data-testid named in [data-seed-buybar-target], within the
+ *                 nearest [data-seed-buybox] scope.
+ *                 ([data-seed-buybar] / [data-seed-buybar-add] /
+ *                  [data-seed-buybar-watch])
  *
  * Idempotent and safe to run again on shopify:section:load.
  */
@@ -56,15 +59,16 @@ function initGiftNote(root) {
   });
 }
 
-function initSticky(root) {
-  root.querySelectorAll('[data-seed-sticky]').forEach((bar) => {
+function initBuyBar(root) {
+  root.querySelectorAll('[data-seed-buybar]').forEach((bar) => {
     if (bar.dataset.seedBound) return;
     bar.dataset.seedBound = '1';
 
-    const section = bar.closest('.seed-mainkit') || document;
-    const realButton = section.querySelector('[data-testid="kit-add-to-cart"]');
-    const stickyButton = bar.querySelector('[data-seed-sticky-add]');
-    const anchor = section.querySelector('.seed-mainkit__actions');
+    const scope = bar.closest('[data-seed-buybox]') || document;
+    const targetId = bar.getAttribute('data-seed-buybar-target');
+    const realButton = targetId ? scope.querySelector(`[data-testid="${targetId}"]`) : null;
+    const stickyButton = bar.querySelector('[data-seed-buybar-add]');
+    const anchor = scope.querySelector('[data-seed-buybar-watch]');
     const mq = window.matchMedia(MOBILE_QUERY);
 
     if (stickyButton && realButton) {
@@ -101,7 +105,7 @@ function initSticky(root) {
 function init(root = document) {
   initGallery(root);
   initGiftNote(root);
-  initSticky(root);
+  initBuyBar(root);
 }
 
 if (document.readyState === 'loading') {
