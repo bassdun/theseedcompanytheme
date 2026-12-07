@@ -1,0 +1,171 @@
+{% comment %}
+  Section contract — Featured guide (bespoke, The Seed Company).
+
+  Promotes one article from the "Sowing guides" blog: image beside an eyebrow,
+  title, excerpt and a "Read the guide" button, plus an "all guides" link. When
+  no article is chosen it falls back to the editable heading/text so the layout
+  still reads during setup.
+
+  @example
+  index.json, between the steps and trust row. Pick a blog article.
+{% endcomment %}
+
+{%- liquid
+  assign scheme = section.settings.color_scheme
+  assign art = articles[section.settings.article]
+  assign img = section.settings.image | default: art.image
+
+  if art != blank
+    assign title = art.title
+    assign excerpt = art.excerpt_or_content | strip_html | truncatewords: 40
+    assign read_url = art.url
+  else
+    assign title = section.settings.fallback_heading
+    assign excerpt = section.settings.fallback_text
+    assign read_url = blank
+  endif
+-%}
+
+<div
+  class="seed-section seed-guide seed-scheme-{{ scheme }}{% if section.settings.image_position == 'right' %} seed-guide--media-right{% endif %}"
+  style="--seed-pad-top: {{ section.settings.padding_top }}px; --seed-pad-bottom: {{ section.settings.padding_bottom }}px;"
+>
+  <div class="seed-container seed-guide__inner">
+    <div class="seed-guide__media">
+      {%- if img -%}
+        {{
+          img
+          | image_url: width: 1200
+          | image_tag:
+            widths: '420, 600, 800, 1000, 1200',
+            sizes: '(min-width: 750px) 48vw, 100vw',
+            loading: 'lazy',
+            class: 'seed-guide__img',
+            alt: img.alt | default: title
+        }}
+      {%- else -%}
+        <span class="seed-guide__placeholder" aria-hidden="true">
+          <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 21V11"/><path d="M12 13c0-4 3-6 7-6 0 4-3 6-7 6z"/><path d="M12 16c0-3-2-5-6-5 0 3 2 5 6 5z"/>
+          </svg>
+        </span>
+      {%- endif -%}
+    </div>
+
+    <div class="seed-guide__text">
+      {%- if section.settings.eyebrow != blank -%}
+        <span class="seed-eyebrow seed-guide__eyebrow">{{ section.settings.eyebrow | escape }}</span>
+      {%- endif -%}
+      {%- if title != blank -%}
+        <h2 class="seed-h2">{{ title | escape }}</h2>
+      {%- endif -%}
+      {%- if excerpt != blank -%}
+        <p class="seed-guide__excerpt">{{ excerpt }}</p>
+      {%- endif -%}
+      <div class="seed-guide__actions">
+        {%- if read_url != blank and section.settings.button_label != blank -%}
+          <a class="seed-btn seed-btn--primary" href="{{ read_url }}">{{ section.settings.button_label | escape }}</a>
+        {%- endif -%}
+        {%- if section.settings.all_label != blank and section.settings.all_link != blank -%}
+          <a class="seed-link" href="{{ section.settings.all_link }}">{{ section.settings.all_label | escape }}</a>
+        {%- endif -%}
+      </div>
+    </div>
+  </div>
+</div>
+
+{% stylesheet %}
+  .seed-guide__inner {
+    display: grid;
+    gap: 32px 48px;
+    align-items: center;
+  }
+  .seed-guide__media { min-width: 0; }
+  .seed-guide__img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 3 / 2;
+    object-fit: cover;
+    border-radius: var(--seed-radius-card);
+  }
+  .seed-guide__placeholder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    aspect-ratio: 3 / 2;
+    border-radius: var(--seed-radius-card);
+    background: var(--seed-tint);
+    color: var(--seed-teal);
+  }
+  .seed-guide__text {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    align-items: flex-start;
+    min-width: 0;
+  }
+  .seed-guide__text > * { margin: 0; }
+  .seed-guide__eyebrow { color: var(--seed-teal); }
+  .seed-guide__excerpt { max-width: 52ch; }
+  .seed-guide__actions { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; }
+  .seed-scheme-4 .seed-guide__eyebrow,
+  .seed-scheme-4 .seed-guide__placeholder { color: var(--seed-off-white); }
+
+  @container (min-width: 750px) {
+    .seed-guide__inner { grid-template-columns: 1fr 1fr; }
+    .seed-guide--media-right .seed-guide__media { order: 2; }
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "Featured guide",
+  "tag": "section",
+  "settings": [
+    { "type": "article", "id": "article", "label": "Article" },
+    { "type": "text", "id": "eyebrow", "label": "Eyebrow", "default": "Sowing guide" },
+    { "type": "image_picker", "id": "image", "label": "Image (override)" },
+    {
+      "type": "select",
+      "id": "image_position",
+      "label": "Image position",
+      "options": [
+        { "value": "left", "label": "Left" },
+        { "value": "right", "label": "Right" }
+      ],
+      "default": "left"
+    },
+    { "type": "text", "id": "button_label", "label": "Read button label", "default": "Read the guide" },
+    { "type": "header", "content": "All-guides link" },
+    { "type": "text", "id": "all_label", "label": "Label", "default": "All sowing guides" },
+    { "type": "url", "id": "all_link", "label": "Link" },
+    { "type": "header", "content": "Fallback (when no article is chosen)" },
+    { "type": "text", "id": "fallback_heading", "label": "Fallback heading", "default": "How to sow seed in trays, step by step" },
+    {
+      "type": "richtext",
+      "id": "fallback_text",
+      "label": "Fallback text",
+      "default": "<p>What mix to use, how deep to sow, how often to water, and when to plant out. Written for South African conditions.</p>"
+    },
+    { "type": "header", "content": "Appearance" },
+    {
+      "type": "select",
+      "id": "color_scheme",
+      "label": "Colour scheme",
+      "options": [
+        { "value": "1", "label": "Off-white" },
+        { "value": "2", "label": "White" },
+        { "value": "3", "label": "Sage tint" },
+        { "value": "4", "label": "Deep teal" }
+      ],
+      "default": "1"
+    },
+    { "type": "range", "id": "padding_top", "label": "Padding top", "min": 0, "max": 160, "step": 4, "unit": "px", "default": 72 },
+    { "type": "range", "id": "padding_bottom", "label": "Padding bottom", "min": 0, "max": 160, "step": 4, "unit": "px", "default": 72 }
+  ],
+  "presets": [
+    { "name": "Featured guide" }
+  ]
+}
+{% endschema %}

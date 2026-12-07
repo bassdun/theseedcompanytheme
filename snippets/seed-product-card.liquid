@@ -1,0 +1,199 @@
+{% doc %}
+  Bespoke Seed Company product card (packet + kit variants).
+
+  Named seed-product-card so it does not collide with Horizon's own
+  snippets/product-card.liquid (still used by collection/search/recommendations).
+  Used by the homepage sow-now grid and product rows.
+
+  @param {object} product - The Shopify product to render.
+  @param {boolean} [region_aware] - When true, the card carries the four month
+    lists as data attributes and a hidden "Sow now" badge; assets/region.js
+    reveals the badge and (with region_filter) hides out-of-season cards.
+  @param {boolean} [region_filter] - With region_aware, hide this card when it
+    is not in season for the saved region. Default follows region_aware.
+  @param {string} [sizes] - Responsive sizes attribute for the image.
+  @param {string} [loading] - Image loading attr ("lazy" default).
+
+  @example
+  {% render 'seed-product-card', product: product, region_aware: true %}
+{% enddoc %}
+
+{%- liquid
+  assign is_kit = false
+  if product.type == 'Kit'
+    assign is_kit = true
+  endif
+
+  assign m = product.metafields.sow
+  assign beginner = m.beginner.value
+  assign packet_count = m.packet_count.value
+
+  if is_kit
+    assign sub = 'Kit'
+    assign cta = 'View kit'
+  else
+    assign sub = m.category | default: product.type
+    assign cta = 'View packet'
+  endif
+
+  assign do_region = region_aware | default: false
+  if region_filter == nil
+    assign region_filter = do_region
+  endif
+  assign card_sizes = sizes | default: '(min-width: 990px) 20vw, (min-width: 750px) 30vw, 45vw'
+  assign card_loading = loading | default: 'lazy'
+-%}
+
+<article
+  class="seed-pcard{% if is_kit %} seed-pcard--kit{% endif %}"
+  {% if do_region %}
+    data-seed-region-aware
+    {% if region_filter %}data-seed-region-filter{% endif %}
+    data-months-western-cape="{{ m.months_western_cape.value | join: ',' }}"
+    data-months-highveld="{{ m.months_highveld.value | join: ',' }}"
+    data-months-kzn-coast-lowveld="{{ m.months_kzn_coast_lowveld.value | join: ',' }}"
+    data-months-container-balcony="{{ m.months_container.value | join: ',' }}"
+  {% endif %}
+>
+  <a class="seed-pcard__media" href="{{ product.url }}" tabindex="-1" aria-hidden="true">
+    <span class="seed-pcard__badges">
+      {%- if do_region -%}
+        <span class="seed-badge seed-badge--sow seed-pcard__sow" data-seed-sow-badge hidden>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 21V11"/><path d="M12 13c0-4 3-6 7-6 0 4-3 6-7 6z"/><path d="M12 16c0-3-2-5-6-5 0 3 2 5 6 5z"/>
+          </svg>
+          Sow now
+        </span>
+      {%- endif -%}
+      {%- if beginner -%}
+        <span class="seed-badge seed-badge--beginner">Beginner friendly</span>
+      {%- endif -%}
+      {%- if is_kit -%}
+        <span class="seed-badge seed-badge--kit">Kit{% if packet_count %} · {{ packet_count }} packets{% endif %}</span>
+      {%- endif -%}
+    </span>
+
+    {%- if product.featured_image -%}
+      {{
+        product.featured_image
+        | image_url: width: 800
+        | image_tag:
+          widths: '240, 320, 420, 540, 680, 800',
+          sizes: card_sizes,
+          loading: card_loading,
+          class: 'seed-pcard__img',
+          alt: product.featured_image.alt | default: product.title
+      }}
+    {%- else -%}
+      <span class="seed-pcard__art" aria-hidden="true">
+        {%- if is_kit -%}
+          <svg viewBox="0 0 240 320" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="34" y="70" width="120" height="190" rx="8" fill="var(--seed-white)" transform="rotate(-12 94 165)"/>
+            <rect x="86" y="70" width="120" height="190" rx="8" fill="var(--seed-white)" transform="rotate(12 146 165)"/>
+            <rect x="60" y="56" width="120" height="200" rx="8" fill="var(--seed-white)"/>
+            <path d="M60 82h120"/><path d="M120 196v-46"/>
+            <path d="M120 168c0-18 16-28 30-28 0 18-14 28-30 28z"/><path d="M120 182c0-14-14-22-26-22 0 14 12 22 26 22z"/>
+            <path d="M88 224h64"/>
+          </svg>
+        {%- else -%}
+          <svg viewBox="0 0 240 320" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="40" y="30" width="160" height="260" rx="8" fill="var(--seed-white)"/>
+            <path d="M40 62h160"/>
+            <rect x="62" y="88" width="116" height="116" rx="58" fill="var(--seed-tint)"/>
+            <path d="M120 180v-46"/><path d="M120 152c0-18 16-28 30-28 0 18-14 28-30 28z"/>
+            <path d="M120 166c0-14-14-22-26-22 0 14 12 22 26 22z"/><path d="M98 180h44"/>
+            <path d="M70 232h100M86 254h68"/>
+          </svg>
+        {%- endif -%}
+      </span>
+    {%- endif -%}
+  </a>
+
+  <div class="seed-pcard__body">
+    {%- if sub != blank -%}
+      <span class="seed-eyebrow seed-pcard__sub">{{ sub | escape }}</span>
+    {%- endif -%}
+    <h3 class="seed-h3 seed-pcard__title">
+      <a class="seed-pcard__link" href="{{ product.url }}">{{ product.title | escape }}</a>
+    </h3>
+    <div class="seed-pcard__foot">
+      <span class="seed-pcard__price">
+        {%- if product.price_varies -%}From {% endif -%}{{ product.price | money }}
+      </span>
+      <span class="seed-pcard__cta" aria-hidden="true">{{ cta }}</span>
+    </div>
+  </div>
+</article>
+
+{% stylesheet %}
+  .seed-pcard {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+  }
+  .seed-pcard__media {
+    position: relative;
+    display: flex;
+    aspect-ratio: 4 / 5;
+    border-radius: var(--seed-radius-card);
+    overflow: hidden;
+    background: var(--seed-tint);
+    text-decoration: none;
+  }
+  .seed-pcard__img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .seed-pcard__art {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    padding: 36px 24px 24px;
+    color: var(--seed-teal);
+  }
+  .seed-pcard__art svg { width: 55%; height: auto; }
+  .seed-pcard__badges {
+    position: absolute;
+    inset-block-start: 10px;
+    inset-inline: 10px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    z-index: 1;
+  }
+  .seed-pcard__body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+  .seed-pcard__sub { color: var(--seed-fg-2); }
+  .seed-pcard__title { margin: 0; }
+  .seed-pcard__link {
+    color: inherit;
+    text-decoration: none;
+  }
+  .seed-pcard__link:hover { color: var(--seed-teal); }
+  .seed-pcard__foot {
+    margin-block-start: auto;
+    padding-block-start: 8px;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .seed-pcard__price { font-weight: var(--seed-weight-heading); font-size: 17px; }
+  .seed-pcard__cta {
+    font-weight: var(--seed-weight-ui);
+    font-size: var(--seed-text-small);
+    color: var(--seed-teal);
+  }
+  .seed-scheme-4 .seed-pcard__link:hover,
+  .seed-scheme-4 .seed-pcard__cta { color: var(--seed-off-white); }
+{% endstylesheet %}

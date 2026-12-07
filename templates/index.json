@@ -46,6 +46,49 @@
         "color_scheme": "1"
       }
     },
+    "sow_now": {
+      "type": "sow-now-grid",
+      "settings": {
+        "heading": "What to sow now",
+        "limit": 5,
+        "region_filter": true,
+        "show_featured_kit": true,
+        "see_all_label": "See everything to sow this month",
+        "see_all_link": "/pages/sow-now",
+        "color_scheme": "2"
+      }
+    },
+    "kit_grid": {
+      "type": "kit-grid",
+      "settings": {
+        "heading": "Sowing kits for your region",
+        "mode": "shop",
+        "color_scheme": "1"
+      }
+    },
+    "category_tiles": {
+      "type": "category-tiles",
+      "blocks": {
+        "ct_veg": { "type": "tile", "settings": { "collection": "vegetables", "label": "Vegetables" } },
+        "ct_herb": { "type": "tile", "settings": { "collection": "herbs", "label": "Herbs" } },
+        "ct_flower": { "type": "tile", "settings": { "collection": "flowers", "label": "Flowers" } }
+      },
+      "block_order": ["ct_veg", "ct_herb", "ct_flower"],
+      "settings": {
+        "heading": "Shop by category",
+        "color_scheme": "2"
+      }
+    },
+    "product_row": {
+      "type": "product-row",
+      "settings": {
+        "heading": "Grow kit extras",
+        "limit": 4,
+        "region_aware": false,
+        "hide_when_empty": true,
+        "color_scheme": "1"
+      }
+    },
     "steps": {
       "type": "steps",
       "blocks": {
@@ -80,6 +123,16 @@
         "color_scheme": "2"
       }
     },
+    "featured_guide": {
+      "type": "featured-guide",
+      "settings": {
+        "eyebrow": "Sowing guide",
+        "image_position": "left",
+        "all_label": "All sowing guides",
+        "all_link": "/blogs/sowing-guides",
+        "color_scheme": "1"
+      }
+    },
     "trust": {
       "type": "trust-row",
       "blocks": {
@@ -103,5 +156,16 @@
       }
     }
   },
-  "order": ["hero", "region_selector", "steps", "trust", "newsletter"]
+  "order": [
+    "hero",
+    "region_selector",
+    "sow_now",
+    "kit_grid",
+    "category_tiles",
+    "product_row",
+    "steps",
+    "featured_guide",
+    "trust",
+    "newsletter"
+  ]
 }
