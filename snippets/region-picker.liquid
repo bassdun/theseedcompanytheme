@@ -1,0 +1,116 @@
+{% comment %}
+  Region picker — climate region + containers + postcode lookup.
+
+  Writes the saved region through window.SeedRegion (assets/region.js) using
+  these DOM contracts, which region.js binds on load and after section renders:
+    [data-seed-region] / [data-seed-region-label]  climate region buttons
+    [data-seed-container]                           pots/balcony toggle
+    [data-seed-postal] (+ [data-seed-postal-submit])postcode lookup
+    [data-seed-postal-status]                       lookup result (role=status)
+  The three climate handles and copy are defined here for now; they can later
+  bind to the `sow_region` metaobject (name/description) when it exists.
+
+  Rendered inside snippets/region-sheet.liquid.
+{% endcomment %}
+
+{%- liquid
+  assign region_handles = 'western-cape,highveld,kzn-coast-lowveld' | split: ','
+  assign region_names = 'Western Cape,Highveld,KZN Coast & Lowveld' | split: ','
+  assign region_descs = 'Winter rain, mild summers — Mediterranean-style beds.|Summer rain, frosty winters — the interior plateau.|Warm, humid and nearly frost-free — the subtropical coast.' | split: '|'
+-%}
+
+<div class="seed-picker" data-seed-picker>
+  <p class="seed-picker__intro seed-small">
+    Pick your climate region so we can show what to sow now and estimate when seeds will arrive.
+  </p>
+
+  <div class="seed-picker__group" role="group" aria-label="Climate region">
+    {%- for handle in region_handles -%}
+      {%- assign i = forloop.index0 -%}
+      <button
+        type="button"
+        class="seed-picker__region"
+        data-seed-region="{{ handle }}"
+        data-seed-region-label="{{ region_names[i] }}"
+        aria-pressed="false"
+      >
+        <span class="seed-picker__region-name">{{ region_names[i] }}</span>
+        <span class="seed-picker__region-desc seed-small">{{ region_descs[i] }}</span>
+        <span class="seed-picker__region-check" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+            <path d="M4 10.5l4 4 8-9" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+      </button>
+    {%- endfor -%}
+  </div>
+
+  <label class="seed-picker__container">
+    <input type="checkbox" data-seed-container>
+    <span>I grow mainly in pots, on a balcony or indoors</span>
+  </label>
+
+  <div class="seed-picker__postal seed-field-group">
+    <label class="seed-field-label" for="seed-postal-input">Or find it by postal code</label>
+    <div class="seed-picker__postal-row">
+      <input
+        class="seed-field"
+        id="seed-postal-input"
+        type="text"
+        inputmode="numeric"
+        maxlength="4"
+        autocomplete="postal-code"
+        placeholder="e.g. 7700"
+        data-seed-postal
+      >
+      <button type="button" class="seed-btn seed-btn--secondary" data-seed-postal-submit>Find my region</button>
+    </div>
+    <p class="seed-picker__status seed-small" role="status" aria-live="polite" data-seed-postal-status></p>
+  </div>
+
+  <button type="button" class="seed-btn seed-btn--primary seed-picker__save" data-seed-close>Save my area</button>
+</div>
+
+{% stylesheet %}
+  .seed-picker { display: flex; flex-direction: column; gap: 16px; }
+  .seed-picker__intro { margin: 0; color: var(--seed-fg-2); }
+  .seed-picker__group { display: flex; flex-direction: column; gap: 10px; }
+
+  .seed-picker__region {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    text-align: start;
+    padding: 12px 46px 12px 16px;
+    border: 2px solid var(--seed-border);
+    border-radius: var(--seed-radius-control);
+    background: var(--seed-white);
+    color: var(--seed-ink);
+    font-family: var(--seed-font);
+    cursor: pointer;
+  }
+  .seed-picker__region:hover { border-color: var(--seed-sage); background: var(--seed-off-white); }
+  .seed-picker__region:focus-visible { outline: 3px solid var(--seed-teal); outline-offset: 3px; }
+  .seed-picker__region-name { font-weight: 600; font-size: 17px; }
+  .seed-picker__region-desc { color: var(--seed-fg-2); }
+  .seed-picker__region-check {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-end: 14px;
+    transform: translateY(-50%);
+    display: none;
+    color: var(--seed-teal);
+  }
+  .seed-picker__region[aria-pressed='true'] { border-color: var(--seed-teal); background: var(--seed-tint); }
+  .seed-picker__region[aria-pressed='true'] .seed-picker__region-check { display: block; }
+
+  .seed-picker__container { display: flex; align-items: flex-start; gap: 10px; font-weight: 500; cursor: pointer; }
+  .seed-picker__container input { margin-block-start: 3px; width: 20px; height: 20px; accent-color: var(--seed-teal); flex: none; }
+
+  .seed-picker__postal-row { display: flex; gap: 8px; align-items: flex-start; }
+  .seed-picker__postal-row .seed-field { flex: 0 1 150px; min-width: 0; }
+  .seed-picker__status { margin: 4px 0 0; min-height: 20px; }
+
+  .seed-picker__save { width: 100%; margin-block-start: 4px; }
+{% endstylesheet %}

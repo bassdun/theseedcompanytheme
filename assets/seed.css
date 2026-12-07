@@ -88,8 +88,10 @@
  *   1 Off-white · 2 White · 3 Sage tint · 4 Deep teal (dark)
  * ------------------------------------------------------------
  */
+:root,
 .seed-section {
-  /* defaults = scheme-1 (Off-white) so a section without a scheme class still reads correctly */
+  /* defaults = scheme-1 (Off-white); on :root so the shared primitives
+     (.seed-btn/.seed-field/.seed-chip) also work in chrome, outside a section */
   --seed-bg: var(--seed-off-white);
   --seed-surface: var(--seed-white);
   --seed-fg: var(--seed-ink);

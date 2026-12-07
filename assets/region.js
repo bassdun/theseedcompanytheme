@@ -134,7 +134,7 @@ function updateEchoes() {
   const name = regionName(effective);
 
   document.querySelectorAll('[data-seed-region-name]').forEach((el) => {
-    el.textContent = name;
+    el.textContent = name || el.getAttribute('data-seed-region-default') || '';
   });
 
   const monthName = MONTHS[currentMonth() - 1];
@@ -241,8 +241,14 @@ function bindControls(root = document) {
     if (input.dataset.seedBound) return;
     input.dataset.seedBound = '1';
     const submit = async () => {
+      const status = input.closest('[data-seed-picker], form')?.querySelector('[data-seed-postal-status]');
       const handle = await postalToRegion(input.value);
-      if (handle) setRegion(handle);
+      if (handle) {
+        setRegion(handle);
+        if (status) status.textContent = 'Set to ' + regionName(handle) + '.';
+      } else if (status) {
+        status.textContent = "We don't have that postcode yet — pick a region above.";
+      }
       input.dispatchEvent(new CustomEvent('seed:postal:result', { bubbles: true, detail: { region: handle } }));
     };
     const trigger = input.closest('form, [data-seed-picker]')?.querySelector('[data-seed-postal-submit]');
