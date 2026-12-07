@@ -10,10 +10,13 @@
   The three climate handles and copy are defined here for now; they can later
   bind to the `sow_region` metaobject (name/description) when it exists.
 
-  Rendered inside snippets/region-sheet.liquid.
+  Rendered inside snippets/region-sheet.liquid, and inline from
+  sections/region-selector.liquid. Pass a unique `uid` per instance so the
+  field ids stay unique when more than one picker is on the page.
 {% endcomment %}
 
 {%- liquid
+  assign uid = uid | default: 'r'
   assign region_handles = 'western-cape,highveld,kzn-coast-lowveld' | split: ','
   assign region_names = 'Western Cape,Highveld,KZN Coast & Lowveld' | split: ','
   assign region_descs = 'Winter rain, mild summers — Mediterranean-style beds.|Summer rain, frosty winters — the interior plateau.|Warm, humid and nearly frost-free — the subtropical coast.' | split: '|'
@@ -51,11 +54,11 @@
   </label>
 
   <div class="seed-picker__postal seed-field-group">
-    <label class="seed-field-label" for="seed-postal-input">Or find it by postal code</label>
+    <label class="seed-field-label" for="seed-postal-{{ uid }}">Or find it by postal code</label>
     <div class="seed-picker__postal-row">
       <input
         class="seed-field"
-        id="seed-postal-input"
+        id="seed-postal-{{ uid }}"
         type="text"
         inputmode="numeric"
         maxlength="4"

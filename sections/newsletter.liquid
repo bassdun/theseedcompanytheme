@@ -1,0 +1,176 @@
+{% comment %}
+  Section contract — Newsletter (bespoke, The Seed Company).
+
+  Region-aware email sign-up. Uses Shopify's {% form 'customer' %}; the hidden
+  contact[tags] field is seeded with "newsletter" and region.js appends
+  "region-<handle>" from the saved region. When no region is set yet, a select
+  lets the visitor choose one (which also saves it site-wide). No catalogue data.
+
+  @example
+  index.json, above the footer. Scheme defaults to deep teal.
+{% endcomment %}
+
+{%- assign scheme = section.settings.color_scheme -%}
+
+<div
+  class="seed-section seed-newsletter seed-scheme-{{ scheme }}"
+  style="--seed-pad-top: {{ section.settings.padding_top }}px; --seed-pad-bottom: {{ section.settings.padding_bottom }}px;"
+>
+  <div class="seed-container seed-newsletter__inner">
+    <div class="seed-newsletter__copy">
+      {%- if section.settings.heading != blank -%}
+        <h2 class="seed-h2">{{ section.settings.heading | escape }}</h2>
+      {%- endif -%}
+      {%- if section.settings.text != blank -%}
+        <p class="seed-newsletter__lede">{{ section.settings.text }}</p>
+      {%- endif -%}
+    </div>
+
+    {%- form 'customer', class: 'seed-newsletter__form' -%}
+      {%- if form.posted_successfully? -%}
+        <p class="seed-newsletter__success" role="status">
+          {{ section.settings.success_text | default: "Thanks — we'll email you when it's time to sow." }}
+        </p>
+      {%- else -%}
+        <input type="hidden" name="contact[tags]" value="newsletter" data-seed-region-tag data-seed-tag-base="newsletter">
+
+        {%- if form.errors -%}
+          <p class="seed-newsletter__error" role="alert">{{ form.errors | default_errors }}</p>
+        {%- endif -%}
+
+        <div class="seed-field-group">
+          <label class="seed-field-label" for="nl-email-{{ section.id }}">Email address</label>
+          <input
+            class="seed-field"
+            id="nl-email-{{ section.id }}"
+            type="email"
+            name="contact[email]"
+            autocomplete="email"
+            placeholder="you@example.co.za"
+            required
+          >
+        </div>
+
+        <p class="seed-newsletter__region" data-seed-when-region hidden>
+          Reminders for <strong data-seed-region-name data-seed-region-default="your area"></strong>.
+          <button type="button" class="seed-newsletter__change seed-link" data-seed-open="seed-region-sheet">Change</button>
+        </p>
+
+        <div class="seed-field-group" data-seed-when-no-region>
+          <label class="seed-field-label" for="nl-region-{{ section.id }}">Your region</label>
+          <select class="seed-field" id="nl-region-{{ section.id }}" data-seed-region-select>
+            <option value="">Pick your region</option>
+            <option value="western-cape">Western Cape</option>
+            <option value="highveld">Highveld</option>
+            <option value="kzn-coast-lowveld">KZN Coast &amp; Lowveld</option>
+            <option value="container-balcony">Containers &amp; balcony</option>
+          </select>
+        </div>
+
+        <label class="seed-newsletter__consent">
+          <input type="checkbox" required>
+          <span>{{ section.settings.consent_text | escape }}</span>
+        </label>
+
+        <button type="submit" class="seed-btn seed-btn--primary seed-newsletter__submit">
+          {{ section.settings.button_label | default: 'Send me reminders' | escape }}
+        </button>
+      {%- endif -%}
+    {%- endform -%}
+  </div>
+</div>
+
+{% stylesheet %}
+  .seed-newsletter__inner {
+    display: grid;
+    gap: 32px 48px;
+    align-items: start;
+  }
+  .seed-newsletter__copy {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+  }
+  .seed-newsletter__copy > * { margin: 0; }
+  .seed-newsletter__lede { color: var(--seed-fg-2); max-width: 48ch; }
+
+  .seed-newsletter__form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin: 0;
+    min-width: 0;
+  }
+  .seed-newsletter__region { margin: 0; }
+  .seed-newsletter__change {
+    background: none;
+    border: 0;
+    padding: 0;
+    font: inherit;
+    cursor: pointer;
+  }
+  .seed-newsletter__consent {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    min-height: 44px;
+  }
+  .seed-newsletter__consent input {
+    width: 22px;
+    height: 22px;
+    flex: none;
+    margin-block-start: 2px;
+    accent-color: var(--seed-teal-deep);
+  }
+  .seed-newsletter__submit { align-self: flex-start; }
+  .seed-newsletter__success,
+  .seed-newsletter__error { margin: 0; }
+  .seed-newsletter__error { color: var(--seed-off-white); font-weight: var(--seed-weight-ui); }
+
+  @container (min-width: 750px) {
+    .seed-newsletter__inner { grid-template-columns: 1fr 1fr; }
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "Newsletter",
+  "tag": "section",
+  "settings": [
+    { "type": "text", "id": "heading", "label": "Heading", "default": "Sowing reminders for your region" },
+    {
+      "type": "richtext",
+      "id": "text",
+      "label": "Text",
+      "default": "<p>A short email when it is time to sow, written for where you garden.</p>"
+    },
+    {
+      "type": "text",
+      "id": "consent_text",
+      "label": "Consent text",
+      "default": "Yes, email me sowing reminders and shop news. I can unsubscribe at any time."
+    },
+    { "type": "text", "id": "button_label", "label": "Button label", "default": "Send me reminders" },
+    { "type": "text", "id": "success_text", "label": "Success message", "default": "Thanks — we'll email you when it's time to sow." },
+    { "type": "header", "content": "Appearance" },
+    {
+      "type": "select",
+      "id": "color_scheme",
+      "label": "Colour scheme",
+      "options": [
+        { "value": "1", "label": "Off-white" },
+        { "value": "2", "label": "White" },
+        { "value": "3", "label": "Sage tint" },
+        { "value": "4", "label": "Deep teal" }
+      ],
+      "default": "4"
+    },
+    { "type": "range", "id": "padding_top", "label": "Padding top", "min": 0, "max": 160, "step": 4, "unit": "px", "default": 72 },
+    { "type": "range", "id": "padding_bottom", "label": "Padding bottom", "min": 0, "max": 160, "step": 4, "unit": "px", "default": 72 }
+  ],
+  "presets": [
+    { "name": "Newsletter" }
+  ]
+}
+{% endschema %}

@@ -27,9 +27,13 @@
  *                             data-months-kzn-coast-lowveld="…" data-months-container-balcony="…">
  *                           Add data-seed-region-filter to hide out-of-season items.
  *   - "Sow now" badge:     [data-seed-sow-badge] inside a region-aware item.
- *   - Region name echo:    [data-seed-region-name]
+ *   - Region name echo:    [data-seed-region-name] (optional [data-seed-region-default])
  *   - Current month echo:  [data-seed-month-name]
- *   - Newsletter tag field:[data-seed-region-tag] → value becomes "region-<handle>"
+ *   - Newsletter tag field:[data-seed-region-tag] → value becomes "<base>, region-<handle>"
+ *                           (base from optional [data-seed-tag-base], e.g. "newsletter")
+ *   - Region select:       <select data-seed-region-select> → change sets the region
+ *   - Presence toggles:    [data-seed-when-region] / [data-seed-when-no-region]
+ *                           shown only when a region is / is not set
  */
 
 const STORAGE_KEY = 'sow_region';
@@ -143,7 +147,20 @@ function updateEchoes() {
   });
 
   document.querySelectorAll('[data-seed-region-tag]').forEach((el) => {
-    if ('value' in el) el.value = effective ? `region-${effective}` : '';
+    if (!('value' in el)) return;
+    const base = el.getAttribute('data-seed-tag-base');
+    const parts = [];
+    if (base) parts.push(base);
+    if (effective) parts.push(`region-${effective}`);
+    el.value = parts.join(', ');
+  });
+
+  // Presence toggles: show/hide blocks by whether a region is set.
+  document.querySelectorAll('[data-seed-when-region]').forEach((el) => {
+    el.hidden = !effective;
+  });
+  document.querySelectorAll('[data-seed-when-no-region]').forEach((el) => {
+    el.hidden = !!effective;
   });
 
   // Climate buttons reflect the stored climate region; containers box reflects its flag.
@@ -235,6 +252,12 @@ function bindControls(root = document) {
     if (box.dataset.seedBound) return;
     box.dataset.seedBound = '1';
     box.addEventListener('change', () => setContainer(box.checked));
+  });
+
+  root.querySelectorAll('[data-seed-region-select]').forEach((sel) => {
+    if (sel.dataset.seedBound) return;
+    sel.dataset.seedBound = '1';
+    sel.addEventListener('change', () => setRegion(sel.value));
   });
 
   root.querySelectorAll('[data-seed-postal]').forEach((input) => {
