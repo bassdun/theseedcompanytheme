@@ -1,0 +1,386 @@
+/*
+ * ============================================================
+ * The Seed Company — foundation layer (tokens, colour schemes,
+ * type, spacing, radii, shared primitives).
+ *
+ * Bespoke, self-contained layer for the Seed Company sections.
+ * It does NOT restyle Horizon's own chrome: everything is scoped
+ * to `.seed-section` and `.seed-*` utility classes. Sections share
+ * only these tokens, the four colour schemes, and the saved region.
+ *
+ * Source of truth: design system in the theme design artifact.
+ * ============================================================
+ */
+
+:root {
+  /* --- Brand colour tokens (do not use terracotta on green, never white on terracotta) --- */
+  --seed-green: #2F6B3F;
+  --seed-green-deep: #264B35;
+  --seed-terracotta: #CE8042;
+  --seed-sage: #5A7164;
+  --seed-off-white: #F7F6F2;
+  --seed-white: #FFFFFF;
+  --seed-ink: #1A1F1C;
+  --seed-sage-deep: #4A6054;   /* secondary text on light / tint */
+  --seed-sage-tint: #E6EBE7;   /* tint scheme, tags, image wells */
+  --seed-terracotta-deep: #9A5220; /* small accent text on light */
+  --seed-mist: #DDE6E0;        /* secondary text on green */
+  --seed-peach: #FBE6D3;       /* small accent text on green */
+  --seed-error: #A3261C;
+
+  /* --- Fonts (loaded in snippets/seed-fonts.liquid) --- */
+  --seed-font-display: 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif;
+  --seed-font-body: 'Source Sans 3', system-ui, -apple-system, sans-serif;
+
+  /* --- Type scale (container-query units resolve against .seed-section) --- */
+  --seed-text-display: clamp(48px, 7cqi, 104px);
+  --seed-text-h1: clamp(40px, 4.6cqi, 64px);   /* product titles */
+  --seed-text-h2: clamp(34px, 3.8cqi, 52px);
+  --seed-text-h3: 25px;
+  --seed-text-button: 20px;
+  --seed-text-body: 17px;
+  --seed-text-small: 15px;
+  --seed-text-label: 13px;
+
+  /* --- Spacing scale --- */
+  --seed-space-1: 4px;
+  --seed-space-2: 8px;
+  --seed-space-3: 12px;
+  --seed-space-4: 16px;
+  --seed-space-5: 24px;
+  --seed-space-6: 32px;
+  --seed-space-7: 48px;
+  --seed-space-8: 64px;
+  --seed-space-9: 80px;
+
+  /* --- Layout --- */
+  --seed-content-max: 1200px;
+  --seed-gutter: 20px;
+  --seed-card-gap: 24px;
+
+  /* --- Radii --- */
+  --seed-radius-tag: 4px;
+  --seed-radius-control: 8px;  /* buttons, fields */
+  --seed-radius-card: 20px;    /* cards, images */
+  --seed-radius-band: 40px;    /* hero / title band bottom corners */
+  --seed-radius-pill: 999px;
+
+  /* --- Motion --- */
+  --seed-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --seed-duration: 240ms;
+}
+
+/*
+ * ------------------------------------------------------------
+ * Colour schemes. A section wrapper gets `.seed-section` plus one
+ * of `.seed-scheme-1..4`. Scheme tokens drive bg/fg/accent/border
+ * and the button palettes so every primitive adapts automatically.
+ * ------------------------------------------------------------
+ */
+.seed-section {
+  /* defaults = scheme-1 (Light) so a section without a scheme class still reads correctly */
+  --seed-bg: var(--seed-off-white);
+  --seed-surface: var(--seed-white);
+  --seed-fg: var(--seed-ink);
+  --seed-fg-2: var(--seed-sage-deep);
+  --seed-accent: var(--seed-terracotta-deep);
+  --seed-border: #DCDAD2;
+  --seed-focus: var(--seed-ink);
+  /* primary button */
+  --seed-btn-bg: var(--seed-green);
+  --seed-btn-fg: var(--seed-white);
+  --seed-btn-bg-hover: var(--seed-ink);
+  /* secondary button */
+  --seed-btn2-bg: var(--seed-white);
+  --seed-btn2-fg: var(--seed-green);
+  --seed-btn2-border: var(--seed-green);
+  --seed-btn2-bg-hover: var(--seed-sage-tint);
+}
+
+.seed-scheme-1 {
+  --seed-bg: var(--seed-off-white);
+  --seed-surface: var(--seed-white);
+}
+.seed-scheme-2 {
+  --seed-bg: var(--seed-white);
+  --seed-surface: var(--seed-off-white);
+}
+.seed-scheme-3 {
+  --seed-bg: var(--seed-sage-tint);
+  --seed-surface: var(--seed-white);
+  --seed-border: rgba(26, 31, 28, 0.14);
+}
+.seed-scheme-4 {
+  --seed-bg: var(--seed-green);
+  --seed-surface: var(--seed-green-deep);
+  --seed-fg: var(--seed-off-white);
+  --seed-fg-2: var(--seed-mist);
+  --seed-accent: var(--seed-peach);
+  --seed-border: rgba(247, 246, 242, 0.25);
+  --seed-focus: var(--seed-off-white);
+  /* on green: primary becomes off-white w/ green text; secondary is outline in off-white */
+  --seed-btn-bg: var(--seed-off-white);
+  --seed-btn-fg: var(--seed-green);
+  --seed-btn-bg-hover: var(--seed-white);
+  --seed-btn2-bg: transparent;
+  --seed-btn2-fg: var(--seed-off-white);
+  --seed-btn2-border: var(--seed-off-white);
+  --seed-btn2-bg-hover: rgba(247, 246, 242, 0.14);
+}
+
+/*
+ * ------------------------------------------------------------
+ * Section wrapper: container context, padding (from per-section
+ * settings via inline --seed-pad-* custom properties), scheme bg/fg.
+ * ------------------------------------------------------------
+ */
+.seed-section {
+  container-type: inline-size;
+  box-sizing: border-box;
+  background: var(--seed-bg);
+  color: var(--seed-fg);
+  font-family: var(--seed-font-body);
+  font-size: var(--seed-text-body);
+  line-height: 1.53; /* 17/26 */
+  padding-block: var(--seed-pad-top, 56px) var(--seed-pad-bottom, 56px);
+}
+.seed-section *,
+.seed-section *::before,
+.seed-section *::after { box-sizing: border-box; }
+
+.seed-container {
+  width: 100%;
+  max-width: var(--seed-content-max);
+  margin-inline: auto;
+  padding-inline: var(--seed-gutter);
+}
+
+/* Headings inside a section default to the display face */
+.seed-section :is(h1, h2, h3, h4) {
+  font-family: var(--seed-font-display);
+  color: var(--seed-fg);
+  margin: 0;
+}
+
+/*
+ * ------------------------------------------------------------
+ * Typography utilities (self-contained so they also work in the
+ * header/footer region strip, outside .seed-section).
+ * ------------------------------------------------------------
+ */
+.seed-display {
+  font-family: var(--seed-font-display);
+  font-weight: 700;
+  font-size: var(--seed-text-display);
+  line-height: 0.92;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+}
+.seed-h2 {
+  font-family: var(--seed-font-display);
+  font-weight: 700;
+  font-size: var(--seed-text-h2);
+  line-height: 1;
+  text-transform: uppercase;
+}
+.seed-h1-product {
+  font-family: var(--seed-font-display);
+  font-weight: 700;
+  font-size: var(--seed-text-h1);
+  line-height: 1;
+}
+.seed-h3 {
+  font-family: var(--seed-font-display);
+  font-weight: 600;
+  font-size: var(--seed-text-h3);
+  line-height: 1.1;
+}
+.seed-eyebrow,
+.seed-label {
+  font-weight: 600;
+  font-size: var(--seed-text-label);
+  line-height: 1.38;
+  letter-spacing: 0.02em;
+}
+.seed-body { font-size: var(--seed-text-body); line-height: 1.53; }
+.seed-small { font-size: var(--seed-text-small); line-height: 1.47; color: var(--seed-fg-2); }
+
+/*
+ * ------------------------------------------------------------
+ * Links
+ * ------------------------------------------------------------
+ */
+.seed-link {
+  color: var(--seed-fg);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+.seed-scheme-4 .seed-link { color: var(--seed-off-white); }
+.seed-link:hover { color: var(--seed-accent); }
+
+/*
+ * ------------------------------------------------------------
+ * Buttons (min 48px on main actions). Primary/secondary follow the
+ * scheme tokens; 20px uppercase display, 0.03em tracking.
+ * ------------------------------------------------------------
+ */
+.seed-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--seed-space-2);
+  min-height: 48px;
+  padding: 0 24px;
+  border-radius: var(--seed-radius-control);
+  font-family: var(--seed-font-display);
+  font-weight: 600;
+  font-size: var(--seed-text-button);
+  line-height: 1;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  text-decoration: none;
+  cursor: pointer;
+  border: 2px solid transparent;
+  transition: background-color var(--seed-duration) var(--seed-ease),
+    color var(--seed-duration) var(--seed-ease);
+}
+.seed-btn--primary {
+  background: var(--seed-btn-bg);
+  color: var(--seed-btn-fg);
+  border-color: var(--seed-btn-bg);
+}
+.seed-btn--primary:hover { background: var(--seed-btn-bg-hover); border-color: var(--seed-btn-bg-hover); }
+.seed-scheme-4 .seed-btn--primary:hover { color: var(--seed-green); }
+
+.seed-btn--secondary {
+  background: var(--seed-btn2-bg);
+  color: var(--seed-btn2-fg);
+  border-color: var(--seed-btn2-border);
+}
+.seed-btn--secondary:hover { background: var(--seed-btn2-bg-hover); }
+
+.seed-btn[disabled],
+.seed-btn[aria-disabled='true'] {
+  background: var(--seed-sage-tint);
+  color: var(--seed-sage-deep);
+  border: 2px dashed var(--seed-sage);
+  cursor: not-allowed;
+}
+
+/*
+ * ------------------------------------------------------------
+ * Chips (filters, region options). Toggle state via aria-pressed.
+ * ------------------------------------------------------------
+ */
+.seed-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--seed-space-2);
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: var(--seed-radius-pill);
+  border: 2px solid var(--seed-green);
+  background: var(--seed-surface);
+  color: var(--seed-green);
+  font-family: var(--seed-font-body);
+  font-weight: 600;
+  font-size: var(--seed-text-small);
+  cursor: pointer;
+}
+.seed-chip:hover { background: var(--seed-sage-tint); }
+.seed-chip[aria-pressed='true'] {
+  background: var(--seed-green);
+  color: var(--seed-white);
+}
+
+/*
+ * ------------------------------------------------------------
+ * Badges
+ * ------------------------------------------------------------
+ */
+.seed-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--seed-space-1);
+  padding: 3px 10px;
+  border-radius: var(--seed-radius-pill);
+  font-family: var(--seed-font-body);
+  font-weight: 600;
+  font-size: var(--seed-text-label);
+  line-height: 1.38;
+}
+.seed-badge--sow { background: var(--seed-green); color: var(--seed-white); }
+.seed-badge--beginner { border: 1px solid var(--seed-ink); color: var(--seed-ink); }
+.seed-badge--kit { background: var(--seed-peach); color: var(--seed-ink); }
+.seed-badge--region { background: var(--seed-sage-tint); color: var(--seed-green); }
+
+/*
+ * ------------------------------------------------------------
+ * Form fields (labels above fields, >=44px, error carries text).
+ * ------------------------------------------------------------
+ */
+.seed-field-group { display: flex; flex-direction: column; gap: var(--seed-space-2); }
+.seed-field-label { font-weight: 600; }
+.seed-field {
+  min-height: 48px;
+  box-sizing: border-box;
+  padding: 0 14px;
+  border: 2px solid var(--seed-sage);
+  border-radius: var(--seed-radius-control);
+  font: inherit;
+  background: var(--seed-white);
+  color: var(--seed-ink);
+}
+.seed-field:focus { border-color: var(--seed-green); }
+.seed-field[aria-invalid='true'] { border-color: var(--seed-error); }
+.seed-field-error { color: var(--seed-error); font-size: var(--seed-text-small); }
+
+/*
+ * ------------------------------------------------------------
+ * Cards / image wells
+ * ------------------------------------------------------------
+ */
+.seed-card {
+  background: var(--seed-surface);
+  border: 1px solid var(--seed-border);
+  border-radius: var(--seed-radius-card);
+  overflow: hidden;
+}
+
+/*
+ * ------------------------------------------------------------
+ * Focus ring: 3px solid, 2–3px offset, never removed.
+ * ------------------------------------------------------------
+ */
+.seed-section :focus-visible,
+.seed-btn:focus-visible,
+.seed-chip:focus-visible,
+.seed-link:focus-visible,
+.seed-field:focus-visible {
+  outline: 3px solid var(--seed-focus);
+  outline-offset: 3px;
+}
+
+/*
+ * ------------------------------------------------------------
+ * Region visibility helper. region.js toggles [hidden] on
+ * [data-seed-region-aware] items; this keeps the hide robust even
+ * before the script runs if the server marks a starting state.
+ * ------------------------------------------------------------
+ */
+[data-seed-region-aware][hidden] { display: none !important; }
+
+/*
+ * ------------------------------------------------------------
+ * Reduced motion
+ * ------------------------------------------------------------
+ */
+@media (prefers-reduced-motion: reduce) {
+  .seed-section *,
+  .seed-btn,
+  .seed-chip { transition: none !important; animation: none !important; }
+}
