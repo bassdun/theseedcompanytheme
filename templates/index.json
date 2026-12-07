@@ -49,6 +49,7 @@
     "sow_now": {
       "type": "sow-now-grid",
       "settings": {
+        "collection": "sow-now",
         "heading": "What to sow now",
         "limit": 5,
         "region_filter": true,
@@ -82,6 +83,7 @@
     "product_row": {
       "type": "product-row",
       "settings": {
+        "collection": "seed-starting",
         "heading": "Grow kit extras",
         "limit": 4,
         "region_aware": false,
