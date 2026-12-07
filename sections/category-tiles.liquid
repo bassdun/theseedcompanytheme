@@ -1,0 +1,150 @@
+{% comment %}
+  Section contract — Category tiles (bespoke, The Seed Company).
+
+  A row of collection tiles (Vegetables / Herbs / Flowers, etc.). Each "Tile"
+  block points at a collection, with optional image and label overrides. Tiles
+  whose collection is missing are skipped.
+
+  @example
+  index.json. Add 2–4 "Tile" blocks, each with a collection.
+{% endcomment %}
+
+{%- liquid
+  assign scheme = section.settings.color_scheme
+  assign tile_count = 0
+  for block in section.blocks
+    if block.type == 'tile' and collections[block.settings.collection] != blank
+      assign tile_count = tile_count | plus: 1
+    endif
+  endfor
+-%}
+
+<div
+  class="seed-section seed-cats seed-scheme-{{ scheme }}"
+  style="--seed-pad-top: {{ section.settings.padding_top }}px; --seed-pad-bottom: {{ section.settings.padding_bottom }}px;"
+>
+  <div class="seed-container seed-cats__inner">
+    {%- if section.settings.heading != blank -%}
+      <h2 class="seed-h2">{{ section.settings.heading | escape }}</h2>
+    {%- endif -%}
+
+    {%- if tile_count > 0 -%}
+      <div class="seed-cats__grid">
+        {%- for block in section.blocks -%}
+          {%- if block.type == 'tile' -%}
+            {%- assign col = collections[block.settings.collection] -%}
+            {%- if col != blank -%}
+              {%- assign tile_img = block.settings.image | default: col.image -%}
+              <a class="seed-cats__tile seed-card" href="{{ col.url }}" {{ block.shopify_attributes }}>
+                <span class="seed-cats__media">
+                  {%- if tile_img -%}
+                    {{
+                      tile_img
+                      | image_url: width: 900
+                      | image_tag:
+                        widths: '300, 460, 600, 900',
+                        sizes: '(min-width: 750px) 33vw, 100vw',
+                        loading: 'lazy',
+                        class: 'seed-cats__img',
+                        alt: tile_img.alt | default: col.title
+                    }}
+                  {%- endif -%}
+                </span>
+                <span class="seed-cats__label">
+                  {{ block.settings.label | default: col.title | escape }}
+                  <svg class="seed-cats__arrow" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                </span>
+              </a>
+            {%- endif -%}
+          {%- endif -%}
+        {%- endfor -%}
+      </div>
+    {%- else -%}
+      <p class="seed-small">Shop categories will appear here once collections are set up.</p>
+    {%- endif -%}
+  </div>
+</div>
+
+{% stylesheet %}
+  .seed-cats__inner { display: flex; flex-direction: column; gap: 24px; }
+  .seed-cats__inner h2 { margin: 0; }
+  .seed-cats__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+    gap: 24px;
+  }
+  .seed-cats__tile {
+    display: flex;
+    flex-direction: column;
+    text-decoration: none;
+    color: var(--seed-fg);
+  }
+  .seed-cats__media {
+    aspect-ratio: 16 / 9;
+    background: var(--seed-tint);
+    display: block;
+    overflow: hidden;
+  }
+  .seed-cats__img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .seed-cats__label {
+    min-height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 0 16px;
+    font-family: var(--seed-font-display);
+    font-weight: var(--seed-weight-heading);
+    font-size: 20px;
+  }
+  .seed-cats__tile:hover .seed-cats__arrow { transform: translateX(3px); }
+  .seed-cats__arrow { flex: none; color: var(--seed-teal); transition: transform var(--seed-duration) var(--seed-ease); }
+  .seed-scheme-4 .seed-cats__arrow { color: var(--seed-lime); }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "Category tiles",
+  "tag": "section",
+  "blocks": [
+    {
+      "type": "tile",
+      "name": "Tile",
+      "settings": [
+        { "type": "collection", "id": "collection", "label": "Collection" },
+        { "type": "image_picker", "id": "image", "label": "Image (override)" },
+        { "type": "text", "id": "label", "label": "Label (override)" }
+      ]
+    }
+  ],
+  "max_blocks": 4,
+  "settings": [
+    { "type": "text", "id": "heading", "label": "Heading", "default": "Shop by category" },
+    { "type": "header", "content": "Appearance" },
+    {
+      "type": "select",
+      "id": "color_scheme",
+      "label": "Colour scheme",
+      "options": [
+        { "value": "1", "label": "Off-white" },
+        { "value": "2", "label": "White" },
+        { "value": "3", "label": "Sage tint" },
+        { "value": "4", "label": "Deep teal" }
+      ],
+      "default": "2"
+    },
+    { "type": "range", "id": "padding_top", "label": "Padding top", "min": 0, "max": 160, "step": 4, "unit": "px", "default": 72 },
+    { "type": "range", "id": "padding_bottom", "label": "Padding bottom", "min": 0, "max": 160, "step": 4, "unit": "px", "default": 72 }
+  ],
+  "presets": [
+    {
+      "name": "Category tiles",
+      "blocks": [
+        { "type": "tile" },
+        { "type": "tile" },
+        { "type": "tile" }
+      ]
+    }
+  ]
+}
+{% endschema %}

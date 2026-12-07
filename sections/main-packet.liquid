@@ -1,0 +1,305 @@
+{% comment %}
+  Section contract — Main packet (bespoke, The Seed Company).
+
+  The seed-packet product hero and the default product template's first section:
+  an image gallery beside a buy box. Like main-kit it reuses Horizon's
+  product-form-component with the quantity-selector / add-to-cart-button snippets
+  and the native payment_button, so variant id, availability, quantity rules,
+  accelerated checkout and checkout submit semantics stay Horizon's.
+
+  Packet-specific: a category + vendor eyebrow (sow.category · vendor), a variety
+  sub-line (sow.variety), and the signature region reminder — "Showing sowing
+  months for <region>" with a live "sow from <range>" sentence that assets/
+  region.js fills from this packet's sow.months_* lists for the saved region,
+  plus a Change control that opens the shared region sheet. No gift note (kits
+  only). The gallery and sticky bar are the shared seed-buybox-gallery /
+  seed-buybox-bar snippets; enhancements come from assets/seed-buybox.js and
+  everything is usable without JavaScript.
+
+  @example
+  product.json → first section, on any seed-packet product (the default type).
+{% endcomment %}
+
+{%- liquid
+  assign scheme = section.settings.color_scheme
+
+  if product == blank and request.visual_preview_mode
+    assign product = collections.all.products.first
+  endif
+
+  assign m = product.metafields.sow
+
+  assign variant = product.selected_or_first_available_variant
+  assign can_add_to_cart = false
+  assign add_to_cart_text = 'products.product.unavailable' | t
+  if variant
+    if variant.available
+      assign can_add_to_cart = true
+      assign add_to_cart_text = 'products.product.add_to_cart' | t
+    else
+      assign add_to_cart_text = 'products.product.sold_out' | t
+    endif
+  endif
+
+  # Eyebrow: category, then vendor (e.g. "Vegetables · Kirchhoffs").
+  assign category = m.category | default: product.type
+  assign eyebrow = category
+  if product.vendor != blank
+    if eyebrow != blank
+      assign eyebrow = eyebrow | append: ' · ' | append: product.vendor
+    else
+      assign eyebrow = product.vendor
+    endif
+  endif
+
+  # Variety sub-line: "Variety: Dark Detroit · one sealed packet".
+  assign unit_label = section.settings.unit_label
+  assign variety = m.variety.value | default: m.variety
+  assign subline = unit_label
+  if variety != blank and unit_label != blank
+    assign subline = 'Variety: ' | append: variety | append: ' · ' | append: unit_label
+  elsif variety != blank
+    assign subline = 'Variety: ' | append: variety
+  endif
+
+  assign form_id = 'MainPacket-ProductForm-' | append: section.id
+  assign submit_id = 'MainPacket-Submit-' | append: section.id
+-%}
+
+<div
+  class="seed-section seed-mainpacket seed-scheme-{{ scheme }}"
+  style="--seed-pad-top: {{ section.settings.padding_top }}px; --seed-pad-bottom: {{ section.settings.padding_bottom }}px;"
+  data-seed-buybox
+>
+  <div class="seed-container seed-mainpacket__inner">
+    {%- comment -%} ------------------------------------------------ gallery {%- endcomment -%}
+    {% render 'seed-buybox-gallery', product: product, art: 'packet' %}
+
+    {%- comment -%} ------------------------------------------------ buy box {%- endcomment -%}
+    <div class="seed-mainpacket__buy">
+      {%- if eyebrow != blank -%}
+        <span class="seed-eyebrow seed-mainpacket__eyebrow">{{ eyebrow | escape }}</span>
+      {%- endif -%}
+
+      <div class="seed-mainpacket__head">
+        <h1 class="seed-h1-product seed-mainpacket__title">{{ product.title | escape }}</h1>
+        {%- if subline != blank -%}
+          <p class="seed-mainpacket__variety">{{ subline | escape }}</p>
+        {%- endif -%}
+      </div>
+
+      <div class="seed-mainpacket__price">
+        <span class="seed-mainpacket__amount">{{ product.price | money }}</span>
+      </div>
+
+      {%- comment -%} ----------------------------------------- region reminder {%- endcomment -%}
+      <div class="seed-mainpacket__region">
+        <span class="seed-mainpacket__region-icon svg-wrapper" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.2 7-11a7 7 0 0 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
+        </span>
+        <span class="seed-mainpacket__region-text">
+          <span data-seed-when-region hidden>
+            Showing sowing months for <strong data-seed-region-name></strong>.
+            <span
+              class="seed-mainpacket__range"
+              data-seed-sow-range
+              data-months-western-cape="{{ m.months_western_cape.value | join: ',' }}"
+              data-months-highveld="{{ m.months_highveld.value | join: ',' }}"
+              data-months-kzn-coast-lowveld="{{ m.months_kzn_coast_lowveld.value | join: ',' }}"
+              data-months-container-balcony="{{ m.months_container.value | join: ',' }}"
+            ></span>
+          </span>
+          <span data-seed-when-no-region>{{ section.settings.region_prompt | escape }}</span>
+        </span>
+        <button type="button" class="seed-link seed-mainpacket__region-change" data-seed-open="seed-region-sheet">
+          <span data-seed-when-region hidden>Change</span>
+          <span data-seed-when-no-region>Choose your region</span>
+        </button>
+      </div>
+
+      {%- if product.description != blank -%}
+        <div class="seed-mainpacket__desc seed-body rte">{{ product.description }}</div>
+      {%- endif -%}
+
+      <product-form-component
+        class="seed-mainpacket__form-wrap"
+        data-section-id="{{ section.id }}"
+        data-product-id="{{ product.id }}"
+        data-product-url="{{ product.url }}"
+        on:submit="/handleSubmit"
+        data-quantity-default="{% if variant.quantity_rule.min %}{{ variant.quantity_rule.min }}{% else %}1{% endif %}"
+        data-quantity-error-max="{{ 'products.product.quantity_error_max' | t }}"
+      >
+        <div class="visually-hidden" aria-live="assertive" role="status" aria-atomic="true" ref="liveRegion"></div>
+
+        {%- form 'product', product, id: form_id, class: 'seed-mainpacket__form', data-type: 'add-to-cart-form' -%}
+          <input type="hidden" name="id" ref="variantId" value="{{ variant.id }}">
+
+          <div class="product-form-buttons seed-mainpacket__actions" ref="productFormButtons" data-seed-buybar-watch>
+            <span class="seed-mainpacket__error hidden" ref="addToCartTextError">
+              <span class="svg-wrapper">
+                {{- 'icon-error.svg' | inline_asset_content -}}
+              </span>
+            </span>
+
+            <div class="seed-mainpacket__row">
+              <div class="seed-mainpacket__qty">
+                {% render 'quantity-selector', product: product %}
+              </div>
+
+              {% render 'add-to-cart-button',
+                id: submit_id,
+                class: 'seed-mainpacket__add',
+                can_add_to_cart: can_add_to_cart,
+                show_icon: false,
+                product: product,
+                add_to_cart_text: add_to_cart_text,
+                data_testid: 'packet-add-to-cart'
+              %}
+            </div>
+
+            {%- if variant != blank -%}
+              <div
+                class="seed-mainpacket__accelerated"
+                ref="acceleratedCheckoutButtonContainer"
+                {% unless can_add_to_cart %}hidden{% endunless %}
+              >
+                {{ form | payment_button }}
+              </div>
+            {%- endif -%}
+          </div>
+        {%- endform -%}
+      </product-form-component>
+
+      {%- if section.settings.delivery_note != blank -%}
+        <p class="seed-small seed-mainpacket__delivery">{{ section.settings.delivery_note | escape }}</p>
+      {%- endif -%}
+    </div>
+  </div>
+
+  {%- comment -%} ----------------------------------------- mobile sticky bar {%- endcomment -%}
+  {% render 'seed-buybox-bar',
+    product: product,
+    target: 'packet-add-to-cart',
+    add_to_cart_text: add_to_cart_text,
+    can_add_to_cart: can_add_to_cart
+  %}
+</div>
+
+<script src="{{ 'seed-buybox.js' | asset_url }}" type="module" fetchpriority="low"></script>
+
+{% stylesheet %}
+  .seed-mainpacket__inner {
+    display: grid;
+    gap: 32px;
+    align-items: start;
+  }
+
+  .seed-mainpacket__buy { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  .seed-mainpacket__buy > * { margin: 0; }
+  .seed-mainpacket__eyebrow { align-self: flex-start; }
+  .seed-mainpacket__head { display: flex; flex-direction: column; gap: 6px; }
+  .seed-mainpacket__variety { color: var(--seed-fg-2); font-size: var(--seed-text-small); margin: 0; }
+  .seed-mainpacket__amount {
+    font-family: var(--seed-font-display);
+    font-weight: var(--seed-weight-heading);
+    font-size: 30px;
+  }
+  .seed-mainpacket__desc { max-width: 60ch; }
+  .seed-mainpacket__desc > :first-child { margin-block-start: 0; }
+  .seed-mainpacket__desc > :last-child { margin-block-end: 0; }
+
+  /* Region reminder */
+  .seed-mainpacket__region {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+    padding: 12px 16px;
+    border-radius: var(--seed-radius-control);
+    background: var(--seed-tint);
+  }
+  .seed-mainpacket__region-icon { color: var(--seed-accent); display: inline-flex; flex: none; }
+  .seed-mainpacket__region-text { flex: 1 1 220px; min-width: 0; }
+  .seed-mainpacket__region-text strong { font-weight: var(--seed-weight-heading); }
+  .seed-mainpacket__range:empty { display: none; }
+  .seed-mainpacket__region-change {
+    flex: none;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    background: none;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+    font: inherit;
+  }
+
+  /* Actions: quantity beside the add button, wrapping on narrow widths. */
+  .seed-mainpacket__actions { display: flex; flex-direction: column; gap: 12px; }
+  .seed-mainpacket__row { display: flex; flex-wrap: wrap; align-items: stretch; gap: 12px; }
+  .seed-mainpacket__qty { flex: 0 0 auto; }
+  .seed-mainpacket__actions .seed-mainpacket__add {
+    flex: 1 1 220px;
+    min-height: 52px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border: 2px solid var(--seed-btn-bg);
+    border-radius: var(--seed-radius-control);
+    background: var(--seed-btn-bg);
+    color: var(--seed-btn-fg);
+    font-family: var(--seed-font-display);
+    font-weight: var(--seed-weight-heading);
+    font-size: 17px;
+    cursor: pointer;
+    transition: background-color var(--seed-duration) var(--seed-ease), border-color var(--seed-duration) var(--seed-ease);
+  }
+  .seed-mainpacket__actions .seed-mainpacket__add:hover {
+    background: var(--seed-btn-bg-hover);
+    border-color: var(--seed-btn-bg-hover);
+  }
+  .seed-mainpacket__actions .seed-mainpacket__add[disabled] {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+  .seed-mainpacket__error { color: var(--seed-error); display: flex; align-items: center; gap: 6px; }
+  .seed-mainpacket__error.hidden { display: none; }
+  .seed-mainpacket__error .svg-wrapper { display: inline-flex; }
+  .seed-mainpacket__accelerated[hidden] { display: none; }
+
+  .seed-mainpacket__delivery { color: var(--seed-fg-2); margin-block-start: 4px; }
+
+  @container (min-width: 750px) {
+    .seed-mainpacket__inner { grid-template-columns: 1fr 1fr; gap: 48px; }
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "Packet buy box",
+  "tag": "section",
+  "settings": [
+    { "type": "text", "id": "unit_label", "label": "Unit label", "default": "one sealed packet" },
+    { "type": "text", "id": "region_prompt", "label": "Region prompt (no region set)", "default": "Choose your region to see when to sow this where you garden." },
+    { "type": "text", "id": "delivery_note", "label": "Delivery note", "default": "Delivery from R59 at checkout. PayFast checkout." },
+    { "type": "header", "content": "Appearance" },
+    {
+      "type": "select",
+      "id": "color_scheme",
+      "label": "Colour scheme",
+      "options": [
+        { "value": "1", "label": "Off-white" },
+        { "value": "2", "label": "White" },
+        { "value": "3", "label": "Sage tint" },
+        { "value": "4", "label": "Deep teal" }
+      ],
+      "default": "2"
+    },
+    { "type": "range", "id": "padding_top", "label": "Padding top", "min": 0, "max": 160, "step": 4, "unit": "px", "default": 56 },
+    { "type": "range", "id": "padding_bottom", "label": "Padding bottom", "min": 0, "max": 160, "step": 4, "unit": "px", "default": 56 }
+  ],
+  "enabled_on": { "templates": ["product"] }
+}
+{% endschema %}

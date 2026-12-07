@@ -1,0 +1,127 @@
+{% doc %}
+  Shared product gallery for the bespoke buy-box sections (kit + packet).
+
+  A main stage image with a thumbnail strip; thumbnails swap the stage image
+  through assets/seed-buybox.js using the generic gallery hooks
+  ([data-seed-gallery] / [data-seed-gallery-thumb] / [data-seed-gallery-main]).
+  With no JavaScript the stage shows the featured image and the thumbnails are
+  plain links-to-nothing that still render the other photos. Falls back to a
+  drawn placeholder (packet or fanned-kit art) when the product has no images.
+
+  @param {object} product - The product whose media to show.
+  @param {string} [art] - Placeholder art when there are no images: 'packet'
+    (default) or 'kit'.
+
+  @example
+  {% render 'seed-buybox-gallery', product: product, art: 'kit' %}
+{% enddoc %}
+
+{%- liquid
+  assign art = art | default: 'packet'
+  assign main_image = product.featured_image
+-%}
+
+<div class="seed-gallery" data-seed-gallery>
+  <div class="seed-gallery__stage">
+    {%- if main_image -%}
+      {{
+        main_image
+        | image_url: width: 1400
+        | image_tag:
+          widths: '420, 600, 800, 1000, 1200, 1400',
+          sizes: '(min-width: 750px) 50vw, 100vw',
+          loading: 'eager',
+          fetchpriority: 'high',
+          class: 'seed-gallery__img',
+          alt: main_image.alt | default: product.title,
+          data-seed-gallery-main: ''
+      }}
+    {%- else -%}
+      <span class="seed-gallery__ph" aria-hidden="true">
+        {%- if art == 'kit' -%}
+          <svg viewBox="0 0 240 320" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="34" y="70" width="120" height="190" rx="8" fill="var(--seed-white)" transform="rotate(-12 94 165)"/>
+            <rect x="86" y="70" width="120" height="190" rx="8" fill="var(--seed-white)" transform="rotate(12 146 165)"/>
+            <rect x="60" y="56" width="120" height="200" rx="8" fill="var(--seed-white)"/>
+            <path d="M60 82h120"/><path d="M120 196v-46"/>
+            <path d="M120 168c0-18 16-28 30-28 0 18-14 28-30 28z"/><path d="M120 182c0-14-14-22-26-22 0 14 12 22 26 22z"/>
+            <path d="M88 224h64"/>
+          </svg>
+        {%- else -%}
+          <svg viewBox="0 0 240 320" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="40" y="30" width="160" height="260" rx="8" fill="var(--seed-white)"/>
+            <path d="M40 62h160"/>
+            <rect x="62" y="88" width="116" height="116" rx="58" fill="var(--seed-tint)"/>
+            <path d="M120 180v-46"/><path d="M120 152c0-18 16-28 30-28 0 18-14 28-30 28z"/>
+            <path d="M120 166c0-14-14-22-26-22 0 14 12 22 26 22z"/><path d="M98 180h44"/>
+            <path d="M70 232h100M86 254h68"/>
+          </svg>
+        {%- endif -%}
+      </span>
+    {%- endif -%}
+  </div>
+
+  {%- if product.images.size > 1 -%}
+    <ul class="seed-gallery__thumbs" role="list">
+      {%- for image in product.images limit: 6 -%}
+        <li>
+          <button
+            type="button"
+            class="seed-gallery__thumb{% if image.id == main_image.id %} is-active{% endif %}"
+            data-seed-gallery-thumb
+            data-full="{{ image | image_url: width: 1400 }}"
+            aria-label="Show image {{ forloop.index }}"
+          >
+            <img
+              src="{{ image | image_url: width: 180 }}"
+              width="90"
+              height="113"
+              loading="lazy"
+              alt="{{ image.alt | escape }}"
+            >
+          </button>
+        </li>
+      {%- endfor -%}
+    </ul>
+  {%- endif -%}
+</div>
+
+{% stylesheet %}
+  .seed-gallery { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .seed-gallery__stage {
+    aspect-ratio: 4 / 5;
+    border-radius: var(--seed-radius-card);
+    overflow: hidden;
+    background: var(--seed-tint);
+  }
+  .seed-gallery__img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .seed-gallery__ph {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    color: var(--seed-teal);
+  }
+  .seed-gallery__ph svg { width: 45%; height: auto; }
+  .seed-gallery__thumbs {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .seed-gallery__thumb {
+    padding: 0;
+    border: 2px solid transparent;
+    border-radius: var(--seed-radius-control);
+    background: var(--seed-tint);
+    overflow: hidden;
+    cursor: pointer;
+    line-height: 0;
+  }
+  .seed-gallery__thumb img { width: 64px; height: auto; display: block; }
+  .seed-gallery__thumb.is-active { border-color: var(--seed-teal); }
+  .seed-gallery__thumb:focus-visible { outline: 3px solid var(--seed-teal); outline-offset: 2px; }
+{% endstylesheet %}

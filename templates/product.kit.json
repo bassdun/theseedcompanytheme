@@ -1,0 +1,110 @@
+{
+  "sections": {
+    "main": {
+      "type": "main-kit",
+      "settings": {
+        "season_label": "autumn sowing",
+        "delivery_note": "delivery from R59",
+        "trust_line": "Sealed Kirchhoffs packets · PayFast checkout · a real person on email",
+        "color_scheme": "2",
+        "padding_top": 56,
+        "padding_bottom": 56
+      }
+    },
+    "kit_contents": {
+      "type": "kit-contents",
+      "settings": {
+        "heading": "What's inside",
+        "intro": "<p>Ten sealed Kirchhoffs packets, chosen to sow together in your region.</p>",
+        "color_scheme": "1",
+        "padding_top": 72,
+        "padding_bottom": 72
+      }
+    },
+    "sowing_calendar": {
+      "type": "sowing-calendar",
+      "settings": {
+        "heading": "When to sow this kit",
+        "subheading": "Sowing months for each variety in this kit's region. The current month is ringed.",
+        "mode": "kit",
+        "note": "A practical guide for home gardeners, not a guarantee.",
+        "color_scheme": "2",
+        "padding_top": 72,
+        "padding_bottom": 72
+      }
+    },
+    "text_columns": {
+      "type": "text-columns",
+      "blocks": {
+        "col_who": {
+          "type": "column",
+          "settings": {
+            "heading": "Who it's for",
+            "text": "<p>New gardeners who want a tried-together set, and anyone who would rather be handed a plan than pick packets one by one. No experience needed.</p>"
+          }
+        },
+        "col_need": {
+          "type": "column",
+          "settings": {
+            "heading": "What you also need",
+            "text": "<p>Seed trays or small pots, a bag of seedling mix, water, and a sunny windowsill or a warm spot outside. That is about it to get going.</p>"
+          }
+        }
+      },
+      "block_order": ["col_who", "col_need"],
+      "settings": {
+        "color_scheme": "1",
+        "padding_top": 64,
+        "padding_bottom": 64
+      }
+    },
+    "delivery": {
+      "type": "delivery-germination",
+      "blocks": {
+        "col_delivery": {
+          "type": "column",
+          "settings": {
+            "heading": "Delivery",
+            "text": "<p>Parcel locker from R59, or delivery to your door. Delivery is charged on every order, kits included. You see the exact rate at checkout before you pay.</p>"
+          }
+        },
+        "col_germination": {
+          "type": "column",
+          "settings": {
+            "heading": "Our fair germination promise",
+            "text": "<p>Seeds are living things, and not every seed comes up. If a packet fails after you followed the sowing guide, email us. A real person will reply. [PROMISE TERMS TO CONFIRM]</p>"
+          }
+        }
+      },
+      "block_order": ["col_delivery", "col_germination"],
+      "settings": {
+        "faq_label": "Delivery and germination FAQ",
+        "color_scheme": "3",
+        "padding_top": 56,
+        "padding_bottom": 56
+      }
+    },
+    "related_packets": {
+      "type": "product-row",
+      "settings": {
+        "heading": "Buy the packets on their own",
+        "text": "<p>Every packet in this kit is also sold on its own.</p>",
+        "source": "kit_contents",
+        "limit": 4,
+        "region_aware": false,
+        "hide_when_empty": true,
+        "color_scheme": "2",
+        "padding_top": 72,
+        "padding_bottom": 72
+      }
+    }
+  },
+  "order": [
+    "main",
+    "kit_contents",
+    "sowing_calendar",
+    "text_columns",
+    "delivery",
+    "related_packets"
+  ]
+}

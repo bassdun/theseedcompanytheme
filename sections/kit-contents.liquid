@@ -1,0 +1,141 @@
+{% comment %}
+  Section contract — Kit contents (bespoke, The Seed Company).
+
+  "What's inside" — a numbered list of the packets in this kit, read from the
+  kit's sow.kit_contents (list of packet products) paired with sow.kit_reasons
+  (a parallel list of one-line reasons). Each row links to the packet page. When
+  the kit has no contents set yet, a short empty-state note keeps the section
+  readable during setup.
+
+  @example
+  product.kit.json, after the buy box.
+{% endcomment %}
+
+{%- liquid
+  assign scheme = section.settings.color_scheme
+
+  if product == blank and request.visual_preview_mode
+    assign product = collections.all.products.first
+  endif
+
+  assign m = product.metafields.sow
+  assign contents = m.kit_contents.value
+  assign reasons = m.kit_reasons.value
+  assign count = 0
+  if contents != blank
+    assign count = contents.size
+  endif
+-%}
+
+<div
+  class="seed-section seed-kitc seed-scheme-{{ scheme }}"
+  style="--seed-pad-top: {{ section.settings.padding_top }}px; --seed-pad-bottom: {{ section.settings.padding_bottom }}px;"
+>
+  <div class="seed-container seed-kitc__inner">
+    <div class="seed-kitc__head">
+      {%- if section.settings.heading != blank -%}
+        <h2 class="seed-h2">{{ section.settings.heading | escape }}</h2>
+      {%- endif -%}
+      {%- if section.settings.intro != blank -%}
+        <p class="seed-kitc__intro">{{ section.settings.intro }}</p>
+      {%- endif -%}
+    </div>
+
+    {%- if count > 0 -%}
+      <ol class="seed-kitc__list" role="list">
+        {%- for item in contents -%}
+          <li class="seed-kitc__item">
+            <span class="seed-kitc__num" aria-hidden="true">{{ forloop.index }}</span>
+            <div class="seed-kitc__text">
+              <a class="seed-kitc__name" href="{{ item.url }}">{{ item.title | escape }}</a>
+              {%- assign reason = reasons[forloop.index0] -%}
+              {%- if reason != blank -%}
+                <p class="seed-kitc__why">{{ reason | escape }}</p>
+              {%- endif -%}
+            </div>
+          </li>
+        {%- endfor -%}
+      </ol>
+    {%- else -%}
+      <p class="seed-small">The packets in this kit will be listed here once the kit is set up.</p>
+    {%- endif -%}
+  </div>
+</div>
+
+{% stylesheet %}
+  .seed-kitc__inner { display: flex; flex-direction: column; gap: 24px; }
+  .seed-kitc__head { display: flex; flex-direction: column; gap: 8px; max-width: 60ch; }
+  .seed-kitc__head h2 { margin: 0; }
+  .seed-kitc__intro { margin: 0; }
+  .seed-kitc__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+    gap: 16px 32px;
+  }
+  .seed-kitc__item {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+    padding-block: 12px;
+    border-block-start: 1px solid var(--seed-border);
+  }
+  .seed-kitc__num {
+    flex: none;
+    width: 32px;
+    height: 32px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--seed-radius-pill);
+    background: var(--seed-tint);
+    color: var(--seed-teal);
+    font-family: var(--seed-font-display);
+    font-weight: var(--seed-weight-heading);
+    font-size: 15px;
+  }
+  .seed-scheme-4 .seed-kitc__num { background: var(--seed-teal-deep); color: var(--seed-off-white); }
+  .seed-kitc__text { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .seed-kitc__name {
+    font-family: var(--seed-font-display);
+    font-weight: var(--seed-weight-heading);
+    font-size: 18px;
+    color: inherit;
+    text-decoration: none;
+  }
+  .seed-kitc__name:hover { color: var(--seed-teal); }
+  .seed-scheme-4 .seed-kitc__name:hover { color: var(--seed-off-white); }
+  .seed-kitc__why { margin: 0; color: var(--seed-fg-2); font-size: var(--seed-text-small); }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "Kit contents",
+  "tag": "section",
+  "settings": [
+    { "type": "text", "id": "heading", "label": "Heading", "default": "What's inside" },
+    { "type": "richtext", "id": "intro", "label": "Intro", "default": "<p>Ten sealed Kirchhoffs packets, chosen to sow together in your region.</p>" },
+    { "type": "header", "content": "Appearance" },
+    {
+      "type": "select",
+      "id": "color_scheme",
+      "label": "Colour scheme",
+      "options": [
+        { "value": "1", "label": "Off-white" },
+        { "value": "2", "label": "White" },
+        { "value": "3", "label": "Sage tint" },
+        { "value": "4", "label": "Deep teal" }
+      ],
+      "default": "1"
+    },
+    { "type": "range", "id": "padding_top", "label": "Padding top", "min": 0, "max": 160, "step": 4, "unit": "px", "default": 72 },
+    { "type": "range", "id": "padding_bottom", "label": "Padding bottom", "min": 0, "max": 160, "step": 4, "unit": "px", "default": 72 }
+  ],
+  "enabled_on": { "templates": ["product"] },
+  "presets": [
+    { "name": "Kit contents" }
+  ]
+}
+{% endschema %}

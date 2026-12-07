@@ -1,0 +1,116 @@
+{% comment %}
+  Section contract — Region selector (bespoke, The Seed Company).
+
+  Prompts the visitor to set their growing area. On wider viewports the region
+  picker is shown inline in a card; on narrow viewports a button opens the
+  shared full-screen region sheet (rendered once from the header). Writes the
+  saved region via assets/region.js; no catalogue data.
+
+  @example
+  index.json, below the hero. Renders snippets/region-picker.liquid (uid "home").
+{% endcomment %}
+
+{%- assign scheme = section.settings.color_scheme -%}
+
+<div
+  class="seed-section seed-region-selector seed-scheme-{{ scheme }}"
+  style="--seed-pad-top: {{ section.settings.padding_top }}px; --seed-pad-bottom: {{ section.settings.padding_bottom }}px;"
+>
+  <div class="seed-container seed-region-selector__inner">
+    <div class="seed-region-selector__copy">
+      {%- if section.settings.heading != blank -%}
+        <h2 class="seed-h2">{{ section.settings.heading | escape }}</h2>
+      {%- endif -%}
+      {%- if section.settings.text != blank -%}
+        <p class="seed-region-selector__lede">{{ section.settings.text }}</p>
+      {%- endif -%}
+      {%- if section.settings.note != blank -%}
+        <p class="seed-small seed-region-selector__note">{{ section.settings.note }}</p>
+      {%- endif -%}
+      <button
+        type="button"
+        class="seed-btn seed-btn--primary seed-region-selector__open"
+        data-seed-open="seed-region-sheet"
+      >
+        {{ section.settings.button_label | default: 'Set my area' | escape }}
+      </button>
+    </div>
+
+    <div class="seed-region-selector__panel seed-card">
+      {% render 'region-picker', uid: 'home' %}
+    </div>
+  </div>
+</div>
+
+{% stylesheet %}
+  .seed-region-selector__inner {
+    display: grid;
+    gap: 24px 48px;
+    align-items: center;
+  }
+  .seed-region-selector__copy {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    align-items: flex-start;
+    min-width: 0;
+  }
+  .seed-region-selector__copy > * { margin: 0; }
+  .seed-region-selector__lede { max-width: 48ch; }
+  .seed-region-selector__note { max-width: 52ch; }
+  .seed-region-selector__panel { padding: 24px; }
+
+  @container (min-width: 750px) {
+    .seed-region-selector__inner { grid-template-columns: 1fr 1fr; }
+    .seed-region-selector__open { display: none; }
+  }
+  @container (max-width: 749.98px) {
+    .seed-region-selector__panel { display: none; }
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "Region selector",
+  "tag": "section",
+  "settings": [
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Heading",
+      "default": "The right month depends on where you live"
+    },
+    {
+      "type": "richtext",
+      "id": "text",
+      "label": "Text",
+      "default": "<p>March on the Highveld is not March in Durban. Set your area once and the whole shop shows what to sow now, where you are.</p>"
+    },
+    {
+      "type": "richtext",
+      "id": "note",
+      "label": "Note",
+      "default": "<p>Your choice is remembered on this device. You can change it any time from the top of the page.</p>"
+    },
+    { "type": "text", "id": "button_label", "label": "Mobile button label", "default": "Set my area" },
+    { "type": "header", "content": "Appearance" },
+    {
+      "type": "select",
+      "id": "color_scheme",
+      "label": "Colour scheme",
+      "options": [
+        { "value": "1", "label": "Off-white" },
+        { "value": "2", "label": "White" },
+        { "value": "3", "label": "Sage tint" },
+        { "value": "4", "label": "Deep teal" }
+      ],
+      "default": "1"
+    },
+    { "type": "range", "id": "padding_top", "label": "Padding top", "min": 0, "max": 160, "step": 4, "unit": "px", "default": 72 },
+    { "type": "range", "id": "padding_bottom", "label": "Padding bottom", "min": 0, "max": 160, "step": 4, "unit": "px", "default": 72 }
+  ],
+  "presets": [
+    { "name": "Region selector" }
+  ]
+}
+{% endschema %}

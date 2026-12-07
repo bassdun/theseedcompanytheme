@@ -1,0 +1,292 @@
+{% comment %}
+  Section contract — Sowing calendar (bespoke, The Seed Company).
+
+  A month-by-month "when to sow" matrix. In kit mode the rows are the kit's
+  varieties (sow.kit_contents), each showing that packet's sow months for the
+  kit's region (sow.region). In region mode the rows are the four regions, each
+  showing the current packet's sow months. Months come from the sow.months_*
+  list metafields (month numbers 1-12). The current month (shop timezone) gets a
+  ring; assets/region.js reconciles it client-side on cached pages.
+
+  When no real month data is available it renders a clearly labelled sample so
+  the layout reads during setup — matching the design's own sample preview.
+
+  Owns the calendar CSS and header; rows are rendered by snippets/seed-calendar-row.
+
+  @example
+  product.kit.json (mode: kit). Reusable on product.json (mode: region).
+{% endcomment %}
+
+{%- liquid
+  assign scheme = section.settings.color_scheme
+  assign mode = section.settings.mode
+
+  if product == blank and request.visual_preview_mode
+    assign product = collections.all.products.first
+  endif
+
+  assign m = product.metafields.sow
+  assign months_short = 'Jan,Feb,Mar,Apr,May,Jun,Jul,Aug,Sep,Oct,Nov,Dec' | split: ','
+  assign now_month = 'now' | date: '%m' | plus: 0
+
+  assign region_labels = 'Western Cape,Highveld,KZN Coast & Lowveld,Containers & balcony' | split: ','
+  assign region_keys = 'months_western_cape,months_highveld,months_kzn_coast_lowveld,months_container' | split: ','
+
+  assign rows_title = section.settings.rows_title
+  if rows_title == blank
+    if mode == 'kit'
+      assign rows_title = 'Variety'
+    else
+      assign rows_title = 'Region'
+    endif
+  endif
+
+  # Resolve the kit's region metafield key for kit mode.
+  assign region_handle = ''
+  if m.region != blank
+    assign region_handle = m.region.value.handle | default: m.region.value
+  endif
+  case region_handle
+    when 'container-balcony'
+      assign kit_region_key = 'months_container'
+    when 'highveld'
+      assign kit_region_key = 'months_highveld'
+    when 'kzn-coast-lowveld'
+      assign kit_region_key = 'months_kzn_coast_lowveld'
+    else
+      assign kit_region_key = 'months_western_cape'
+  endcase
+
+  # Decide whether we have real data or should show the sample.
+  assign use_sample = false
+  assign contents = m.kit_contents.value
+  if mode == 'kit'
+    assign has_data = false
+    if contents != blank
+      for packet in contents
+        assign pm = packet.metafields.sow[kit_region_key].value
+        if pm != blank and pm.size > 0
+          assign has_data = true
+          break
+        endif
+      endfor
+    endif
+    if contents == blank or has_data == false
+      assign use_sample = true
+    endif
+  else
+    assign has_data = false
+    for key in region_keys
+      assign rm = m[key].value
+      if rm != blank and rm.size > 0
+        assign has_data = true
+        break
+      endif
+    endfor
+    if has_data == false
+      assign use_sample = true
+    endif
+  endif
+
+  assign legend_note = section.settings.note
+  if use_sample
+    assign legend_note = 'Sample data. ' | append: section.settings.note
+  endif
+-%}
+
+<div
+  class="seed-section seed-cal seed-scheme-{{ scheme }}"
+  style="--seed-pad-top: {{ section.settings.padding_top }}px; --seed-pad-bottom: {{ section.settings.padding_bottom }}px;"
+>
+  <div class="seed-container seed-cal__inner">
+    <div class="seed-cal__head">
+      {%- if section.settings.heading != blank -%}
+        <h2 class="seed-h2">{{ section.settings.heading | escape }}</h2>
+      {%- endif -%}
+      {%- if section.settings.subheading != blank -%}
+        <p class="seed-cal__sub">{{ section.settings.subheading | escape }}</p>
+      {%- endif -%}
+    </div>
+
+    <div class="seed-cal__grid" data-seed-calendar>
+      <div class="seed-cal__header">
+        <span class="seed-cal__rowlabel seed-cal__rowlabel--head">{{ rows_title | escape }}</span>
+        <div class="seed-cal__cells">
+          {%- for month in months_short -%}
+            {%- assign mnum = forloop.index -%}
+            <span class="seed-cal__h{% if mnum == now_month %} is-now{% endif %}" data-seed-cal-month="{{ mnum }}">
+              <span class="seed-cal__now" aria-hidden="true">Now</span>
+              {{ month }}
+            </span>
+          {%- endfor -%}
+        </div>
+      </div>
+
+      {%- if use_sample -%}
+        {% render 'seed-calendar-row', label: 'Western Cape', months_csv: '1,2,3,4,8,9,10,11,12', now: now_month %}
+        {% render 'seed-calendar-row', label: 'Highveld', months_csv: '1,2,3,8,9,10,11,12', now: now_month %}
+        {% render 'seed-calendar-row', label: 'KZN Coast & Lowveld', months_csv: '2,3,4,5,6,7,8,9', now: now_month %}
+        {% render 'seed-calendar-row', label: 'Containers & balcony', months_csv: '1,2,3,4,8,9,10,11,12', now: now_month %}
+      {%- elsif mode == 'kit' -%}
+        {%- for packet in contents -%}
+          {%- assign pm = packet.metafields.sow[kit_region_key].value -%}
+          {%- assign pcsv = pm | join: ',' -%}
+          {% render 'seed-calendar-row', label: packet.title, months_csv: pcsv, now: now_month %}
+        {%- endfor -%}
+      {%- else -%}
+        {%- for region_label in region_labels -%}
+          {%- assign key = region_keys[forloop.index0] -%}
+          {%- assign rm = m[key].value -%}
+          {%- assign rcsv = rm | join: ',' -%}
+          {% render 'seed-calendar-row', label: region_label, months_csv: rcsv, now: now_month %}
+        {%- endfor -%}
+      {%- endif -%}
+    </div>
+
+    <div class="seed-cal__legend seed-small">
+      <span class="seed-cal__key">
+        <span class="seed-cal__key-swatch seed-cal__key-swatch--sow">Sow</span> Sow window
+      </span>
+      <span class="seed-cal__key">
+        <span class="seed-cal__key-swatch seed-cal__key-swatch--now"></span> This month
+      </span>
+      {%- if legend_note != blank -%}
+        <span class="seed-cal__note">{{ legend_note | escape }}</span>
+      {%- endif -%}
+    </div>
+  </div>
+</div>
+
+{% stylesheet %}
+  .seed-cal__inner { display: flex; flex-direction: column; gap: 24px; }
+  .seed-cal__head { display: flex; flex-direction: column; gap: 8px; max-width: 72ch; }
+  .seed-cal__head h2 { margin: 0; }
+  .seed-cal__sub { margin: 0; }
+
+  .seed-cal__grid { display: flex; flex-direction: column; gap: 6px; }
+  .seed-cal__header,
+  .seed-cal__row {
+    display: grid;
+    grid-template-columns: minmax(150px, 1.6fr) 8fr;
+    gap: 6px 12px;
+    align-items: center;
+  }
+  .seed-cal__header { align-items: end; }
+  .seed-cal__cells {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .seed-cal__h {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    font-family: var(--seed-font-display);
+    font-weight: var(--seed-weight-heading);
+    font-size: 15px;
+    line-height: 1;
+  }
+  .seed-cal__now {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--seed-accent);
+    visibility: hidden;
+  }
+  .seed-cal__h.is-now .seed-cal__now { visibility: visible; }
+
+  .seed-cal__rowlabel { display: flex; flex-direction: column; line-height: 1.25; padding-inline-end: 8px; }
+  .seed-cal__rowlabel--head {
+    font-family: var(--seed-font-body);
+    font-weight: 400;
+    font-size: 15px;
+    color: var(--seed-fg-2);
+  }
+  .seed-cal__rowname { font-weight: var(--seed-weight-ui); font-size: 16px; }
+  .seed-cal__range { font-size: 14px; color: var(--seed-fg-2); }
+
+  .seed-cal__cell {
+    min-height: 40px;
+    border-radius: 6px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+  }
+  .seed-cal__cell .seed-cal__mon { display: none; }
+  .seed-cal__cell.is-sow { background: var(--seed-teal); color: var(--seed-white); font-weight: var(--seed-weight-ui); }
+  .seed-cal__cell.is-rest { background: var(--seed-surface); border: 1px solid var(--seed-border); color: var(--seed-fg-2); }
+  .seed-cal__cell.is-now { box-shadow: 0 0 0 3px var(--seed-accent); }
+  .seed-scheme-4 .seed-cal__cell.is-sow { background: var(--seed-lime); color: var(--seed-ink); }
+  .seed-scheme-4 .seed-cal__cell.is-rest { background: var(--seed-teal-deep); border-color: var(--seed-border); }
+
+  .seed-cal__legend { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; }
+  .seed-cal__key { display: inline-flex; align-items: center; gap: 8px; }
+  .seed-cal__key-swatch {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 22px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .seed-cal__key-swatch--sow { background: var(--seed-teal); color: var(--seed-white); }
+  .seed-scheme-4 .seed-cal__key-swatch--sow { background: var(--seed-lime); color: var(--seed-ink); }
+  .seed-cal__key-swatch--now { width: 30px; height: 16px; box-shadow: 0 0 0 3px var(--seed-accent); }
+  .seed-cal__note { color: var(--seed-fg-2); }
+
+  @container (max-width: 749.98px) {
+    .seed-cal__header { display: none; }
+    .seed-cal__row { grid-template-columns: 1fr; gap: 8px; }
+    .seed-cal__rowlabel { padding-inline-end: 0; }
+    .seed-cal__cells { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    .seed-cal__cell { min-height: 54px; }
+    .seed-cal__cell .seed-cal__mon { display: block; font-size: 13px; }
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "Sowing calendar",
+  "tag": "section",
+  "settings": [
+    { "type": "text", "id": "heading", "label": "Heading", "default": "When to sow this kit" },
+    { "type": "text", "id": "subheading", "label": "Subheading", "default": "Sowing months for each variety in this kit's region. The current month is ringed." },
+    {
+      "type": "select",
+      "id": "mode",
+      "label": "Rows",
+      "options": [
+        { "value": "kit", "label": "Kit varieties" },
+        { "value": "region", "label": "Regions" }
+      ],
+      "default": "kit"
+    },
+    { "type": "text", "id": "rows_title", "label": "Row column heading", "info": "Leave blank to use Variety (kit) or Region." },
+    { "type": "text", "id": "note", "label": "Footnote", "default": "A practical guide for home gardeners, not a guarantee." },
+    { "type": "header", "content": "Appearance" },
+    {
+      "type": "select",
+      "id": "color_scheme",
+      "label": "Colour scheme",
+      "options": [
+        { "value": "1", "label": "Off-white" },
+        { "value": "2", "label": "White" },
+        { "value": "3", "label": "Sage tint" },
+        { "value": "4", "label": "Deep teal" }
+      ],
+      "default": "2"
+    },
+    { "type": "range", "id": "padding_top", "label": "Padding top", "min": 0, "max": 160, "step": 4, "unit": "px", "default": 72 },
+    { "type": "range", "id": "padding_bottom", "label": "Padding bottom", "min": 0, "max": 160, "step": 4, "unit": "px", "default": 72 }
+  ],
+  "enabled_on": { "templates": ["product"] },
+  "presets": [
+    { "name": "Sowing calendar" }
+  ]
+}
+{% endschema %}

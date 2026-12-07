@@ -27,9 +27,19 @@
  *                             data-months-kzn-coast-lowveld="…" data-months-container-balcony="…">
  *                           Add data-seed-region-filter to hide out-of-season items.
  *   - "Sow now" badge:     [data-seed-sow-badge] inside a region-aware item.
- *   - Region name echo:    [data-seed-region-name]
+ *   - Region name echo:    [data-seed-region-name] (optional [data-seed-region-default])
  *   - Current month echo:  [data-seed-month-name]
- *   - Newsletter tag field:[data-seed-region-tag] → value becomes "region-<handle>"
+ *   - Newsletter tag field:[data-seed-region-tag] → value becomes "<base>, region-<handle>"
+ *                           (base from optional [data-seed-tag-base], e.g. "newsletter")
+ *   - Region select:       <select data-seed-region-select> → change sets the region
+ *   - Presence toggles:    [data-seed-when-region] / [data-seed-when-no-region]
+ *                           shown only when a region is / is not set
+ *   - Sowing calendar:     [data-seed-cal-month="1".."12"] cells get .is-now on
+ *                           the current month (reconciles the server highlight
+ *                           on cached pages).
+ *   - Sow-range echo:      [data-seed-sow-range] carrying the four data-months-*
+ *                           lists is filled with a "Sow from <A> to <B>."
+ *                           sentence for the effective region (wrap-aware).
  */
 
 const STORAGE_KEY = 'sow_region';
@@ -128,6 +138,46 @@ function applyRegionAware(root = document) {
   });
 }
 
+/** Ring the current month in any sowing calendar on the page. */
+function applyCalendar(root = document) {
+  const month = currentMonth();
+  root.querySelectorAll('[data-seed-cal-month]').forEach((el) => {
+    el.classList.toggle('is-now', Number(el.getAttribute('data-seed-cal-month')) === month);
+  });
+}
+
+/** Human sowing phrase for a month list (wrap-aware), e.g. "Sow from August to April." */
+function sowSentence(months) {
+  const set = new Set((months || []).filter((n) => n >= 1 && n <= 12));
+  if (set.size === 0) return '';
+  if (set.size === 12) return 'Sow all year.';
+  const prevMonth = (n) => (n === 1 ? 12 : n - 1);
+  const nextMonth = (n) => (n === 12 ? 1 : n + 1);
+  const starts = [];
+  const ends = [];
+  for (let n = 1; n <= 12; n += 1) {
+    if (!set.has(n)) continue;
+    if (!set.has(prevMonth(n))) starts.push(n);
+    if (!set.has(nextMonth(n))) ends.push(n);
+  }
+  if (starts.length === 1 && ends.length === 1) {
+    return `Sow from ${MONTHS[starts[0] - 1]} to ${MONTHS[ends[0] - 1]}.`;
+  }
+  const names = [];
+  for (let n = 1; n <= 12; n += 1) if (set.has(n)) names.push(MONTHS[n - 1]);
+  return `Sow in ${names.join(', ')}.`;
+}
+
+/** Fill [data-seed-sow-range] with the sowing phrase for the effective region. */
+function applySowRange(root = document) {
+  const handle = effectiveRegion();
+  root.querySelectorAll('[data-seed-sow-range]').forEach((el) => {
+    const months = handle ? monthsFor(el, handle) : [];
+    if (months.length) el.textContent = sowSentence(months);
+    else el.textContent = handle ? "We don't have sowing months for this region yet." : '';
+  });
+}
+
 function updateEchoes() {
   const climate = getRegion();
   const effective = effectiveRegion();
@@ -143,7 +193,20 @@ function updateEchoes() {
   });
 
   document.querySelectorAll('[data-seed-region-tag]').forEach((el) => {
-    if ('value' in el) el.value = effective ? `region-${effective}` : '';
+    if (!('value' in el)) return;
+    const base = el.getAttribute('data-seed-tag-base');
+    const parts = [];
+    if (base) parts.push(base);
+    if (effective) parts.push(`region-${effective}`);
+    el.value = parts.join(', ');
+  });
+
+  // Presence toggles: show/hide blocks by whether a region is set.
+  document.querySelectorAll('[data-seed-when-region]').forEach((el) => {
+    el.hidden = !effective;
+  });
+  document.querySelectorAll('[data-seed-when-no-region]').forEach((el) => {
+    el.hidden = !!effective;
   });
 
   // Climate buttons reflect the stored climate region; containers box reflects its flag.
@@ -204,6 +267,7 @@ function setRegion(handle, { persist = true, syncCart = true } = {}) {
   else document.documentElement.removeAttribute('data-seed-region');
 
   applyRegionAware(document);
+  applySowRange(document);
   updateEchoes();
   document.dispatchEvent(new CustomEvent(CHANGE_EVENT, { detail: { region: handle, effective: effectiveRegion() } }));
   if (syncCart) syncCartAttribute(effectiveRegion());
@@ -217,6 +281,7 @@ function setContainer(on) {
   }
   document.documentElement.toggleAttribute('data-seed-container', !!on);
   applyRegionAware(document);
+  applySowRange(document);
   updateEchoes();
   document.dispatchEvent(new CustomEvent(CHANGE_EVENT, { detail: { region: getRegion(), effective: effectiveRegion() } }));
   syncCartAttribute(effectiveRegion());
@@ -235,6 +300,12 @@ function bindControls(root = document) {
     if (box.dataset.seedBound) return;
     box.dataset.seedBound = '1';
     box.addEventListener('change', () => setContainer(box.checked));
+  });
+
+  root.querySelectorAll('[data-seed-region-select]').forEach((sel) => {
+    if (sel.dataset.seedBound) return;
+    sel.dataset.seedBound = '1';
+    sel.addEventListener('change', () => setRegion(sel.value));
   });
 
   root.querySelectorAll('[data-seed-postal]').forEach((input) => {
@@ -268,6 +339,8 @@ function bindControls(root = document) {
 function refresh(root = document) {
   bindControls(root);
   applyRegionAware(root);
+  applyCalendar(root);
+  applySowRange(root);
   updateEchoes();
 }
 
