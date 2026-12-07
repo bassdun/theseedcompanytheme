@@ -1,0 +1,18 @@
+{
+  "_note": "DRAFT for The Seed Company to review. Provisional South African 4-digit postal-code ranges mapped to climate region. 'container-balcony' is a growing situation, not a geography, so it is chosen in the region picker, not mapped here. When no range matches, 'fallback' is used. A practical guide, not a climate model.",
+  "fallback": "highveld",
+  "regions": [
+    {
+      "handle": "western-cape",
+      "ranges": [[6500, 8299]]
+    },
+    {
+      "handle": "kzn-coast-lowveld",
+      "ranges": [[3200, 4730], [1200, 1399]]
+    },
+    {
+      "handle": "highveld",
+      "ranges": [[1, 299], [1400, 2499], [2500, 2899], [9300, 9999]]
+    }
+  ]
+}

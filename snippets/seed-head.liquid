@@ -1,0 +1,32 @@
+{% comment %}
+  The Seed Company — foundation head wiring.
+  Loads the brand fonts, reflects the saved region before first paint (so
+  region-aware CSS is correct on cached pages), exposes the postal-map URL,
+  and loads the region engine. Rendered once from layout/theme.liquid <head>.
+{% endcomment %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link
+  rel="stylesheet"
+  href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600&display=swap"
+>
+
+{%- comment -%} Brand favicon default (the seed-drop mark); a merchant-set favicon still wins. {%- endcomment -%}
+{%- if settings.favicon == blank -%}
+  <link rel="icon" type="image/svg+xml" href="{{ 'tsc-logo-icon.svg' | asset_url }}">
+{%- endif -%}
+
+<script>
+  (function () {
+    try {
+      var r = localStorage.getItem('sow_region');
+      if (r) document.documentElement.setAttribute('data-seed-region', r);
+      if (localStorage.getItem('sow_container') === '1') {
+        document.documentElement.setAttribute('data-seed-container', '');
+      }
+    } catch (e) {}
+  })();
+  window.SEED_REGION_POSTAL_URL = "{{ 'postal-map.json' | asset_url }}";
+</script>
+
+<script src="{{ 'region.js' | asset_url }}" type="module" fetchpriority="low"></script>

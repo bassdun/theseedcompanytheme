@@ -24,6 +24,9 @@
     {%- render 'theme-styles-variables' -%}
     {%- render 'color-palette' -%}
 
+    {%- comment -%} The Seed Company: fonts, saved-region pre-paint, region engine. {%- endcomment -%}
+    {%- render 'seed-head' -%}
+
     {% if request.design_mode %}
       {%- render 'theme-editor' -%}
     {% endif %}

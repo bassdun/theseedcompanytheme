@@ -1,0 +1,72 @@
+{% comment %}
+  Section contract — Announcement bar (bespoke).
+  A slim deep-teal strip with one short message and an optional link.
+  Rendered from sections/header-group.json, above the header. Hidden when
+  disabled or empty so it never leaves an empty bar.
+  @example
+  Configured in the theme editor: toggle on, set the message (+ optional link).
+{% endcomment %}
+
+{%- if section.settings.enabled and section.settings.text != blank -%}
+  <aside class="seed-announcement" aria-label="Store announcement">
+    <div class="seed-announcement__inner">
+      {%- if section.settings.link != blank -%}
+        <a class="seed-announcement__link" href="{{ section.settings.link }}">{{ section.settings.text | escape }}</a>
+      {%- else -%}
+        <span>{{ section.settings.text | escape }}</span>
+      {%- endif -%}
+    </div>
+  </aside>
+{%- endif -%}
+
+{% stylesheet %}
+  .seed-announcement {
+    background: var(--seed-teal, #0e4f45);
+    color: var(--seed-off-white, #f4f6f3);
+    font-family: var(--seed-font, system-ui, sans-serif);
+    font-weight: var(--seed-weight-ui, 500);
+    font-size: 13px;
+    letter-spacing: 0.04em;
+  }
+  .seed-announcement__inner {
+    max-width: var(--seed-content-max, 1200px);
+    margin-inline: auto;
+    padding: 9px var(--seed-gutter, 20px);
+    text-align: center;
+  }
+  .seed-announcement__link {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  .seed-announcement a:focus-visible {
+    outline: 2px solid var(--seed-off-white, #f4f6f3);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "Announcement bar",
+  "settings": [
+    {
+      "type": "checkbox",
+      "id": "enabled",
+      "label": "Show announcement",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "text",
+      "label": "Text",
+      "default": "Free delivery over R800 · Seeds for every South African garden"
+    },
+    {
+      "type": "url",
+      "id": "link",
+      "label": "Link (optional)"
+    }
+  ]
+}
+{% endschema %}
