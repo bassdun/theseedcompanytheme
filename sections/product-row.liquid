@@ -81,6 +81,7 @@
             {% render 'seed-product-card',
               product: row_product,
               region_aware: section.settings.region_aware,
+              region_filter: false,
               sizes: '(min-width: 990px) 22vw, (min-width: 750px) 30vw, 45vw'
             %}
             {%- assign shown = shown | plus: 1 -%}
