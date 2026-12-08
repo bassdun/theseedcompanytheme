@@ -32,7 +32,7 @@
 >
   <div class="seed-container seed-guide__inner">
     <div class="seed-guide__media">
-      {%- if img -%}
+      {%- if img != blank -%}
         {{
           img
           | image_url: width: 1200

@@ -31,13 +31,14 @@
       },
       "block_order": ["btn_sow", "btn_kits"],
       "settings": {
-        "heading": "Seeds, kits and sowing advice for your part of South Africa.",
-        "subheading": "Tell us where you garden. We'll show you what to sow now.",
+        "layout": "full",
+        "heading": "Grow it from seed",
+        "subheading": "Seeds, kits and month-by-month sowing advice for your corner of South Africa.",
         "image_position": "right",
         "rounded_bottom": true,
         "color_scheme": "4",
-        "padding_top": 72,
-        "padding_bottom": 72
+        "padding_top": 96,
+        "padding_bottom": 96
       }
     },
     "region_selector": {
@@ -70,9 +71,9 @@
     "category_tiles": {
       "type": "category-tiles",
       "blocks": {
-        "ct_veg": { "type": "tile", "settings": { "collection": "vegetables", "label": "Vegetables" } },
-        "ct_herb": { "type": "tile", "settings": { "collection": "herbs", "label": "Herbs" } },
-        "ct_flower": { "type": "tile", "settings": { "collection": "flowers", "label": "Flowers" } }
+        "ct_veg": { "type": "tile", "settings": { "collection": "vegetables", "label": "Vegetables", "fallback_asset": "cat-vegetables.jpg", "link": "/collections/vegetables" } },
+        "ct_herb": { "type": "tile", "settings": { "collection": "herbs", "label": "Herbs", "fallback_asset": "cat-herbs.jpg", "link": "/collections/herbs" } },
+        "ct_flower": { "type": "tile", "settings": { "collection": "flowers", "label": "Flowers", "fallback_asset": "cat-flowers.jpg", "link": "/collections/flowers" } }
       },
       "block_order": ["ct_veg", "ct_herb", "ct_flower"],
       "settings": {
