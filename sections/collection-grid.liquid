@@ -24,7 +24,6 @@
   style="--seed-pad-top: {{ section.settings.padding_top }}px; --seed-pad-bottom: {{ section.settings.padding_bottom }}px;"
 >
   <div class="seed-container seed-colgrid__inner">
-    <!-- SEEDDEBUG handles_raw=[{{ handles_raw }}] colsize=[{{ collections.size }}] vegblank=[{% if collections['vegetables'] == blank %}YES{% else %}NO:{{ collections['vegetables'].title }}:{{ collections['vegetables'].all_products_count }}{% endif %}] -->
     {%- if section.settings.heading != blank -%}
       <h2 class="seed-h2 seed-colgrid__heading">{{ section.settings.heading | escape }}</h2>
     {%- endif -%}
