@@ -2,10 +2,12 @@
   Section contract — Collection grid (bespoke, The Seed Company).
 
   The Shop page body: every collection as a Frond-style arched (cathedral-top)
-  tile. Merchant-curated via the "Collections" list setting, in that order; if
-  none are chosen it falls back to all collections (skipping Shopify's automatic
-  `frontpage`). Each tile's image falls back collection image → first product
-  image → a seed placeholder. Pairs with sections/page-header.liquid above it on
+  tile. Curated via the "Collections (handles)" setting — a comma/newline list of
+  collection handles in display order, each resolved through the global
+  `collections`; blank shows every collection (skipping Shopify's automatic
+  `frontpage`). Each tile is rendered by snippets/seed-collection-tile.liquid,
+  whose image falls back collection image → first product image → a seed
+  placeholder. Pairs with sections/page-header.liquid above it on
   templates/list-collections.json. The homepage's hand-picked row is the separate
   sections/category-tiles.liquid.
 
@@ -14,12 +16,7 @@
 
 {%- liquid
   assign scheme = section.settings.color_scheme
-  assign cols = section.settings.collection_list
-  assign use_all = false
-  if cols == blank or cols.size == 0
-    assign cols = collections
-    assign use_all = true
-  endif
+  assign handles_raw = section.settings.collection_handles
 -%}
 
 <div
@@ -31,45 +28,26 @@
       <h2 class="seed-h2 seed-colgrid__heading">{{ section.settings.heading | escape }}</h2>
     {%- endif -%}
 
-    {%- if cols.size > 0 -%}
-      <div class="seed-colgrid__grid">
-        {%- for col in cols -%}
-          {%- if use_all and col.handle == 'frontpage' -%}{%- continue -%}{%- endif -%}
-          {%- liquid
-            assign tile_img = col.image | default: col.products.first.featured_image
-            assign count = col.all_products_count
-          -%}
-          <a class="seed-colgrid__tile" href="{{ col.url }}">
-            <span class="seed-colgrid__media">
-              {%- if tile_img != blank -%}
-                {{
-                  tile_img
-                  | image_url: width: 900
-                  | image_tag:
-                    widths: '300, 460, 600, 900',
-                    sizes: '(min-width: 990px) 25vw, (min-width: 750px) 33vw, 50vw',
-                    loading: 'lazy',
-                    class: 'seed-colgrid__img',
-                    alt: tile_img.alt | default: col.title
-                }}
-              {%- else -%}
-                <span class="seed-colgrid__art" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M12 21V11"/><path d="M12 13c0-4 3-6 7-6 0 4-3 6-7 6z"/><path d="M12 16c0-3-2-5-6-5 0 3 2 5 6 5z"/><path d="M6 21h12"/>
-                  </svg>
-                </span>
-              {%- endif -%}
-            </span>
-            <span class="seed-colgrid__label">{{ col.title | escape }}</span>
-            {%- if section.settings.show_count -%}
-              <span class="seed-colgrid__count">{{ count }}{% if count == 1 %} product{% else %} products{% endif %}</span>
-            {%- endif -%}
-          </a>
+    <div class="seed-colgrid__grid">
+      {%- if handles_raw != blank -%}
+        {%- comment -%} Curated: resolve each handle through the global collections. {%- endcomment -%}
+        {%- assign handles = handles_raw | newline_to_br | replace: '<br />', ',' | replace: '<br>', ',' | split: ',' -%}
+        {%- for handle in handles -%}
+          {%- assign hh = handle | strip -%}
+          {%- assign col = collections[hh] -%}
+          {%- if col != blank and col.handle != 'frontpage' -%}
+            {% render 'seed-collection-tile', col: col, show_count: section.settings.show_count %}
+          {%- endif -%}
         {%- endfor -%}
-      </div>
-    {%- else -%}
-      <p class="seed-small">Collections will appear here once they are set up.</p>
-    {%- endif -%}
+      {%- else -%}
+        {%- comment -%} Fallback: every collection, minus Shopify's automatic frontpage. {%- endcomment -%}
+        {%- for col in collections -%}
+          {%- unless col.handle == 'frontpage' -%}
+            {% render 'seed-collection-tile', col: col, show_count: section.settings.show_count %}
+          {%- endunless -%}
+        {%- endfor -%}
+      {%- endif -%}
+    </div>
   </div>
 </div>
 
@@ -131,7 +109,7 @@
   "tag": "section",
   "settings": [
     { "type": "text", "id": "heading", "label": "Heading" },
-    { "type": "collection_list", "id": "collection_list", "label": "Collections", "limit": 24, "info": "Pick and order the collections to show. Leave empty to show all collections automatically." },
+    { "type": "textarea", "id": "collection_handles", "label": "Collections (handles)", "info": "Comma- or line-separated collection handles in display order, e.g. vegetables, herbs, flowers. Leave blank to show every collection." },
     { "type": "checkbox", "id": "show_count", "label": "Show product count", "default": true },
     { "type": "header", "content": "Appearance" },
     {
