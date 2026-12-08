@@ -52,6 +52,30 @@
   /* The bespoke header owns the page heading; hide Horizon's cart title. */
   .cart-page__title { display: none; }
 
+  /* Brand Horizon's cart summary buttons — appearance only; the checkout
+     button keeps its name="checkout" / type="submit" behaviour untouched. */
+  .cart-page__summary .cart__checkout-button {
+    background: var(--seed-teal);
+    color: var(--seed-off-white);
+    border: 1px solid var(--seed-teal);
+    border-radius: var(--seed-radius-pill);
+  }
+  .cart-page__summary .cart__checkout-button:hover {
+    background: var(--seed-teal-deep);
+    border-color: var(--seed-teal-deep);
+    color: var(--seed-off-white);
+  }
+  .cart-page__summary .cart-discount__button {
+    background: transparent;
+    color: var(--seed-teal);
+    border: 1px solid var(--seed-teal);
+    border-radius: var(--seed-radius-pill);
+  }
+  .cart-page__summary .cart-discount__button:hover {
+    background: var(--seed-tint);
+    color: var(--seed-teal);
+  }
+
   .seed-cart-header__inner {
     display: flex;
     flex-direction: column;

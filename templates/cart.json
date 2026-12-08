@@ -57,7 +57,7 @@
           "static": true,
           "settings": {
             "extend_summary": true,
-            "background_color": "{{ settings.color_palette.color2 }}",
+            "background_color": "#DFE6C4",
             "border": "none",
             "border_width": 1,
             "border_opacity": 100,
