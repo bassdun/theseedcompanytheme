@@ -83,13 +83,72 @@
       <nav class="seed-nav" aria-label="Primary">
         <ul class="seed-nav__list">
           {%- for link in linklists[menu].links -%}
-            <li class="seed-nav__item">
-              <a
-                href="{{ link.url }}"
-                class="seed-nav__link{% if link.active or link.child_active %} is-active{% endif %}"
-                {% if link.active %}aria-current="page"{% endif %}
-              >{{ link.title | escape }}</a>
-            </li>
+            {%- if link.links.size > 0 -%}
+              {%- comment -%} Parent with children → Frond image mega-menu (desktop). {%- endcomment -%}
+              <li class="seed-nav__item seed-nav__item--mega" data-seed-mega>
+                <a
+                  href="{{ link.url }}"
+                  class="seed-nav__link{% if link.active or link.child_active %} is-active{% endif %}"
+                  aria-haspopup="true"
+                  aria-expanded="false"
+                  {% if link.active %}aria-current="page"{% endif %}
+                >{{ link.title | escape }}</a>
+                <div class="seed-mega" data-seed-mega-panel>
+                  <div class="seed-mega__inner seed-container">
+                    <ul class="seed-mega__grid" role="list">
+                      {%- for child in link.links -%}
+                        {%- liquid
+                          assign col = child.object
+                          assign tile_img = null
+                          if child.type == 'collection_link'
+                            if col.image != blank
+                              assign tile_img = col.image
+                            elsif col.products.first.featured_image != blank
+                              assign tile_img = col.products.first.featured_image
+                            endif
+                          endif
+                        -%}
+                        <li class="seed-mega__item">
+                          <a class="seed-mega__tile" href="{{ child.url }}">
+                            <span class="seed-mega__media">
+                              {%- if tile_img != blank -%}
+                                {{
+                                  tile_img
+                                  | image_url: width: 480
+                                  | image_tag:
+                                    loading: 'lazy',
+                                    widths: '200,300,400,480',
+                                    sizes: '(min-width: 990px) 190px, 30vw',
+                                    class: 'seed-mega__img',
+                                    alt: child.title | escape
+                                }}
+                              {%- else -%}
+                                <span class="seed-mega__media-empty" aria-hidden="true"></span>
+                              {%- endif -%}
+                            </span>
+                            <span class="seed-mega__label">{{ child.title | escape }}</span>
+                          </a>
+                        </li>
+                      {%- endfor -%}
+                    </ul>
+                    <a class="seed-mega__all" href="{{ link.url }}">
+                      View all {{ link.title | escape }}
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                      </svg>
+                    </a>
+                  </div>
+                </div>
+              </li>
+            {%- else -%}
+              <li class="seed-nav__item">
+                <a
+                  href="{{ link.url }}"
+                  class="seed-nav__link{% if link.active or link.child_active %} is-active{% endif %}"
+                  {% if link.active %}aria-current="page"{% endif %}
+                >{{ link.title | escape }}</a>
+              </li>
+            {%- endif -%}
           {%- endfor -%}
         </ul>
       </nav>
@@ -243,6 +302,7 @@
 
 {% stylesheet %}
   .seed-header {
+    position: relative;
     background: var(--seed-white);
     color: var(--seed-teal);
     border-block-end: 1px solid var(--seed-border);
@@ -291,15 +351,83 @@
   .seed-region-pill__change { color: var(--seed-fg-2); }
 
   .seed-nav { display: none; margin-inline-start: 20px; }
-  .seed-nav__list { display: flex; align-items: center; gap: 2px; list-style: none; margin: 0; padding: 0; }
+  .seed-nav__list { display: flex; align-items: center; gap: 4px; list-style: none; margin: 0; padding: 0; }
+  .seed-nav__item { display: flex; align-items: center; }
   .seed-nav__link {
+    position: relative;
     display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px;
-    color: var(--seed-ink); text-decoration: none; font-weight: 500; font-size: 16px;
-    border-radius: var(--seed-radius-control);
+    color: var(--seed-ink); text-decoration: none;
+    font-family: var(--seed-font-display); font-weight: 400;
+    font-size: 16px; line-height: 1; letter-spacing: 0.04em; text-transform: uppercase;
   }
-  .seed-nav__link:hover { color: var(--seed-teal); background: var(--seed-off-white); }
+  /* Lime underline accent that wipes in on hover / focus / active / open. */
+  .seed-nav__link::after {
+    content: ''; position: absolute; inset-inline: 12px; inset-block-end: 6px; height: 2px;
+    background: var(--seed-lime); transform: scaleX(0); transform-origin: left;
+    transition: transform var(--seed-duration) var(--seed-ease);
+  }
+  .seed-nav__link:hover { color: var(--seed-teal); }
   .seed-nav__link.is-active { color: var(--seed-teal); }
   .seed-nav__link:focus-visible { outline: 3px solid var(--seed-teal); outline-offset: 2px; }
+  .seed-nav__link:hover::after,
+  .seed-nav__link:focus-visible::after,
+  .seed-nav__link.is-active::after,
+  .seed-nav__item--mega:hover > .seed-nav__link::after,
+  .seed-nav__item--mega.is-open > .seed-nav__link::after { transform: scaleX(1); }
+
+  /* --- Image mega-menu (desktop; .seed-nav is hidden below 750px) --- */
+  .seed-nav__item--mega { position: static; }
+  .seed-mega {
+    position: absolute; inset-inline: 0; inset-block-start: 100%;
+    background: var(--seed-white);
+    border-block: 1px solid var(--seed-border);
+    box-shadow: 0 18px 32px rgba(18, 33, 30, 0.12);
+    opacity: 0; visibility: hidden; transform: translateY(-6px);
+    transition: opacity var(--seed-duration) var(--seed-ease),
+      transform var(--seed-duration) var(--seed-ease),
+      visibility var(--seed-duration) var(--seed-ease);
+    z-index: 40;
+  }
+  .seed-nav__item--mega:hover > .seed-mega,
+  .seed-nav__item--mega.is-open > .seed-mega,
+  .seed-mega:hover { opacity: 1; visibility: visible; transform: none; }
+  .seed-mega__inner { padding-block: 28px 32px; }
+  .seed-mega__grid {
+    display: grid; grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 20px; list-style: none; margin: 0; padding: 0;
+  }
+  .seed-mega__tile {
+    display: flex; flex-direction: column; gap: 10px;
+    text-decoration: none; color: var(--seed-ink);
+  }
+  .seed-mega__media {
+    display: block; aspect-ratio: 4 / 5; overflow: hidden;
+    border-radius: var(--seed-radius-card); background: var(--seed-tint);
+  }
+  .seed-mega__img, .seed-mega__media-empty { display: block; width: 100%; height: 100%; }
+  .seed-mega__img { object-fit: cover; transition: transform var(--seed-duration) var(--seed-ease); }
+  .seed-mega__media-empty { background: var(--seed-tint); }
+  .seed-mega__tile:hover .seed-mega__img { transform: scale(1.04); }
+  .seed-mega__label {
+    font-family: var(--seed-font-display); font-weight: 400;
+    font-size: 15px; line-height: 1.1; letter-spacing: 0.02em; text-transform: uppercase;
+  }
+  .seed-mega__tile:hover .seed-mega__label { color: var(--seed-teal); }
+  .seed-mega__tile:focus-visible {
+    outline: 3px solid var(--seed-teal); outline-offset: 3px; border-radius: var(--seed-radius-card);
+  }
+  .seed-mega__all {
+    display: inline-flex; align-items: center; gap: 6px; margin-block-start: 20px;
+    color: var(--seed-teal); font-weight: 600; text-decoration: none;
+  }
+  .seed-mega__all:hover { text-decoration: underline; }
+  .seed-mega__all svg { flex: none; }
+  @media (max-width: 1100px) {
+    .seed-mega__grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .seed-nav__link::after, .seed-mega, .seed-mega__img { transition: none; }
+  }
 
   .seed-header__burger { display: inline-flex; }
 
@@ -337,7 +465,9 @@
   .seed-menu__list { list-style: none; margin: 0; padding: 8px; overflow-y: auto; }
   .seed-menu__list a, .seed-menu__list summary {
     display: flex; align-items: center; min-height: 48px; padding: 0 12px;
-    color: var(--seed-ink); text-decoration: none; font-weight: 500; font-size: 18px;
+    color: var(--seed-ink); text-decoration: none;
+    font-family: var(--seed-font-display); font-weight: 400;
+    font-size: 19px; letter-spacing: 0.03em; text-transform: uppercase;
     border-radius: var(--seed-radius-control); cursor: pointer;
   }
   .seed-menu__list a:hover, .seed-menu__list summary:hover { background: var(--seed-off-white); color: var(--seed-teal); }
@@ -345,7 +475,10 @@
   .seed-menu__list summary { list-style: none; }
   .seed-menu__list summary::-webkit-details-marker { display: none; }
   .seed-menu__list details ul { list-style: none; margin: 0; padding: 0 0 6px 12px; }
-  .seed-menu__list details a { font-size: 16px; font-weight: 400; min-height: 44px; }
+  .seed-menu__list details a {
+    font-family: var(--seed-font); font-size: 16px; font-weight: 400;
+    letter-spacing: 0; text-transform: none; min-height: 44px;
+  }
 
   @media (min-width: 750px) {
     .seed-menu { display: none; }
