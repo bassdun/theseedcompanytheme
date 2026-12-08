@@ -1,0 +1,42 @@
+{% doc %}
+  One Frond-style arched (cathedral-top) collection tile for the Shop grid.
+  Rendered by sections/collection-grid.liquid, which owns the `.seed-colgrid__*`
+  styles. The image falls back: collection image → first product image → a seed
+  placeholder glyph.
+
+  @param {object} col - The collection to render (resolved collection object).
+  @param {boolean} [show_count] - Show the product count under the label.
+
+  @example
+  {% render 'seed-collection-tile', col: collections['vegetables'], show_count: true %}
+{% enddoc %}
+{%- liquid
+  assign tile_img = col.image | default: col.products.first.featured_image
+  assign count = col.all_products_count
+-%}
+<a class="seed-colgrid__tile" href="{{ col.url }}">
+  <span class="seed-colgrid__media">
+    {%- if tile_img != blank -%}
+      {{
+        tile_img
+        | image_url: width: 900
+        | image_tag:
+          widths: '300, 460, 600, 900',
+          sizes: '(min-width: 990px) 25vw, (min-width: 750px) 33vw, 50vw',
+          loading: 'lazy',
+          class: 'seed-colgrid__img',
+          alt: tile_img.alt | default: col.title
+      }}
+    {%- else -%}
+      <span class="seed-colgrid__art" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 21V11"/><path d="M12 13c0-4 3-6 7-6 0 4-3 6-7 6z"/><path d="M12 16c0-3-2-5-6-5 0 3 2 5 6 5z"/><path d="M6 21h12"/>
+        </svg>
+      </span>
+    {%- endif -%}
+  </span>
+  <span class="seed-colgrid__label">{{ col.title | escape }}</span>
+  {%- if show_count -%}
+    <span class="seed-colgrid__count">{{ count }}{% if count == 1 %} product{% else %} products{% endif %}</span>
+  {%- endif -%}
+</a>

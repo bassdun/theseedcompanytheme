@@ -334,6 +334,9 @@
   font-size: var(--seed-text-label);
   line-height: 1.38;
 }
+/* The hidden attribute must win over the display above: region.js toggles
+   [hidden] on the "Sow now" badge, so without this the badge would always show. */
+.seed-badge[hidden] { display: none; }
 .seed-badge--sow { background: var(--seed-lime); color: var(--seed-ink); }
 .seed-badge--beginner { border: 1px solid var(--seed-ink); color: var(--seed-ink); }
 .seed-badge--kit { background: var(--seed-tint); color: var(--seed-teal); }

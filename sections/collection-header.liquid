@@ -1,0 +1,107 @@
+{% comment %}
+  Section contract — Collection header (bespoke, The Seed Company).
+
+  Frond-style title band for every collection page: breadcrumb, a condensed
+  display title (the collection title), and the collection description. Reads the
+  `collection` global, so one instance in templates/collection.json serves all
+  collections. Pairs with sections/collection-browser.liquid below it.
+
+  @example templates/collection.json — first section, sage scheme.
+{% endcomment %}
+
+{%- liquid
+  assign scheme = section.settings.color_scheme
+-%}
+
+<div
+  class="seed-section seed-collection-header seed-scheme-{{ scheme }}"
+  style="--seed-pad-top: {{ section.settings.padding_top }}px; --seed-pad-bottom: {{ section.settings.padding_bottom }}px;"
+>
+  <div class="seed-container seed-collection-header__inner">
+    {%- if section.settings.show_breadcrumb -%}
+      <nav class="seed-collection-header__crumbs" aria-label="Breadcrumb">
+        <ol>
+          <li><a href="{{ routes.root_url }}">Home</a></li>
+          <li><a href="{{ routes.collections_url }}">Shop</a></li>
+          <li aria-current="page">{{ collection.title | escape }}</li>
+        </ol>
+      </nav>
+    {%- endif -%}
+
+    <h1 class="seed-display seed-collection-header__title">{{ collection.title | escape }}</h1>
+
+    {%- if section.settings.show_description and collection.description != blank -%}
+      <div class="seed-collection-header__intro rte">{{ collection.description }}</div>
+    {%- endif -%}
+  </div>
+</div>
+
+{% stylesheet %}
+  .seed-collection-header__inner {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    align-items: flex-start;
+  }
+  .seed-collection-header__crumbs ol {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--seed-text-small);
+    font-weight: var(--seed-weight-ui);
+  }
+  .seed-collection-header__crumbs li {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px 8px;
+  }
+  .seed-collection-header__crumbs li + li::before {
+    content: "/";
+    opacity: 0.5;
+  }
+  .seed-collection-header__crumbs a {
+    color: inherit;
+    text-decoration: none;
+    opacity: 0.8;
+  }
+  .seed-collection-header__crumbs a:hover { opacity: 1; text-decoration: underline; text-underline-offset: 3px; }
+  .seed-collection-header__crumbs [aria-current="page"] { opacity: 1; }
+  .seed-collection-header__title { margin: 0; text-wrap: balance; }
+  .seed-collection-header__intro { margin: 0; max-width: 60ch; color: var(--seed-fg-2); }
+  .seed-collection-header__intro > :first-child { margin-top: 0; }
+  .seed-collection-header__intro > :last-child { margin-bottom: 0; }
+  .seed-scheme-4 .seed-collection-header__intro { color: var(--seed-off-white); }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "Collection header",
+  "tag": "section",
+  "settings": [
+    { "type": "checkbox", "id": "show_breadcrumb", "label": "Show breadcrumb", "default": true },
+    { "type": "checkbox", "id": "show_description", "label": "Show collection description", "default": true },
+    { "type": "header", "content": "Appearance" },
+    {
+      "type": "select",
+      "id": "color_scheme",
+      "label": "Colour scheme",
+      "options": [
+        { "value": "1", "label": "Off-white" },
+        { "value": "2", "label": "White" },
+        { "value": "3", "label": "Sage tint" },
+        { "value": "4", "label": "Deep teal" }
+      ],
+      "default": "3"
+    },
+    { "type": "range", "id": "padding_top", "label": "Padding top", "min": 0, "max": 160, "step": 4, "unit": "px", "default": 64 },
+    { "type": "range", "id": "padding_bottom", "label": "Padding bottom", "min": 0, "max": 160, "step": 4, "unit": "px", "default": 56 }
+  ],
+  "presets": [
+    { "name": "Collection header" }
+  ]
+}
+{% endschema %}

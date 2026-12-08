@@ -1,0 +1,117 @@
+{% comment %}
+  Section contract — Page header (bespoke, The Seed Company).
+
+  Reusable Frond-style sage title band for static / list pages that have no
+  collection object of their own (the Shop / collections-list page, and future
+  pages like About). Breadcrumb + condensed display title + optional intro, all
+  settings-driven. For a collection page use sections/collection-header.liquid
+  instead (it reads the collection).
+
+  @example templates/list-collections.json — first section, title "Shop".
+{% endcomment %}
+
+{%- liquid
+  assign scheme = section.settings.color_scheme
+-%}
+
+<div
+  class="seed-section seed-page-header seed-scheme-{{ scheme }}"
+  style="--seed-pad-top: {{ section.settings.padding_top }}px; --seed-pad-bottom: {{ section.settings.padding_bottom }}px;"
+>
+  <div class="seed-container seed-page-header__inner">
+    {%- if section.settings.show_breadcrumb -%}
+      <nav class="seed-page-header__crumbs" aria-label="Breadcrumb">
+        <ol>
+          <li><a href="{{ routes.root_url }}">Home</a></li>
+          {%- if section.settings.parent_label != blank -%}
+            <li>
+              {%- if section.settings.parent_link != blank -%}
+                <a href="{{ section.settings.parent_link }}">{{ section.settings.parent_label | escape }}</a>
+              {%- else -%}
+                {{ section.settings.parent_label | escape }}
+              {%- endif -%}
+            </li>
+          {%- endif -%}
+          <li aria-current="page">{{ section.settings.breadcrumb_label | default: section.settings.title | escape }}</li>
+        </ol>
+      </nav>
+    {%- endif -%}
+
+    {%- if section.settings.eyebrow != blank -%}
+      <span class="seed-eyebrow seed-page-header__eyebrow">{{ section.settings.eyebrow | escape }}</span>
+    {%- endif -%}
+
+    {%- if section.settings.title != blank -%}
+      <h1 class="seed-display seed-page-header__title">{{ section.settings.title | escape }}</h1>
+    {%- endif -%}
+
+    {%- if section.settings.intro != blank -%}
+      <div class="seed-page-header__intro rte">{{ section.settings.intro }}</div>
+    {%- endif -%}
+  </div>
+</div>
+
+{% stylesheet %}
+  .seed-page-header__inner {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    align-items: flex-start;
+  }
+  .seed-page-header__crumbs ol {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--seed-text-small);
+    font-weight: var(--seed-weight-ui);
+  }
+  .seed-page-header__crumbs li { display: inline-flex; align-items: center; gap: 6px 8px; }
+  .seed-page-header__crumbs li + li::before { content: "/"; opacity: 0.5; }
+  .seed-page-header__crumbs a { color: inherit; text-decoration: none; opacity: 0.8; }
+  .seed-page-header__crumbs a:hover { opacity: 1; text-decoration: underline; text-underline-offset: 3px; }
+  .seed-page-header__crumbs [aria-current="page"] { opacity: 1; }
+  .seed-page-header__title { margin: 0; text-wrap: balance; }
+  .seed-page-header__intro { margin: 0; max-width: 60ch; color: var(--seed-fg-2); }
+  .seed-page-header__intro > :first-child { margin-top: 0; }
+  .seed-page-header__intro > :last-child { margin-bottom: 0; }
+  .seed-scheme-4 .seed-page-header__intro { color: var(--seed-off-white); }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "Page header",
+  "tag": "section",
+  "settings": [
+    { "type": "text", "id": "eyebrow", "label": "Eyebrow" },
+    { "type": "text", "id": "title", "label": "Title", "default": "Shop" },
+    { "type": "richtext", "id": "intro", "label": "Intro", "default": "<p>Every range in one place — vegetables, herbs, flowers and ready-made kits.</p>" },
+    { "type": "header", "content": "Breadcrumb" },
+    { "type": "checkbox", "id": "show_breadcrumb", "label": "Show breadcrumb", "default": true },
+    { "type": "text", "id": "breadcrumb_label", "label": "Current-page label", "info": "Defaults to the title.", "default": "Shop" },
+    { "type": "text", "id": "parent_label", "label": "Parent crumb label (optional)" },
+    { "type": "url", "id": "parent_link", "label": "Parent crumb link (optional)" },
+    { "type": "header", "content": "Appearance" },
+    {
+      "type": "select",
+      "id": "color_scheme",
+      "label": "Colour scheme",
+      "options": [
+        { "value": "1", "label": "Off-white" },
+        { "value": "2", "label": "White" },
+        { "value": "3", "label": "Sage tint" },
+        { "value": "4", "label": "Deep teal" }
+      ],
+      "default": "3"
+    },
+    { "type": "range", "id": "padding_top", "label": "Padding top", "min": 0, "max": 160, "step": 4, "unit": "px", "default": 64 },
+    { "type": "range", "id": "padding_bottom", "label": "Padding bottom", "min": 0, "max": 160, "step": 4, "unit": "px", "default": 56 }
+  ],
+  "presets": [
+    { "name": "Page header" }
+  ]
+}
+{% endschema %}

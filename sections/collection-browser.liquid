@@ -1,0 +1,283 @@
+{% comment %}
+  Section contract — Collection browser (bespoke, The Seed Company).
+
+  Frond-style collection grid: a left filter sidebar + a results column with a
+  sort control and the product grid. Renders `collection.products` as region-
+  aware seed-product-cards and reuses the client-side filter engine shared with
+  the sow-now page (assets/seed-sow-filter.js), layered over assets/region.js:
+
+    - Category (single-select) + Beginner / Container (toggles) filter instantly
+      client-side off each card's data-category / data-beginner / data-container.
+    - "Sowable now" (toggle) keeps only cards region.js has flagged .is-sow-now
+      for the saved region + current month; it only appears once an area is set.
+    - Sort is a native ?sort_by= form (server round-trip); pagination is Shopify's.
+
+  One instance in templates/collection.json serves every collection. Pairs with
+  sections/collection-header.liquid above it.
+
+  @example templates/collection.json — second section, white scheme.
+{% endcomment %}
+
+{%- liquid
+  assign scheme = section.settings.color_scheme
+  assign ppp = section.settings.products_per_page
+  assign card_sizes = '(min-width: 990px) 20vw, (min-width: 750px) 30vw, 45vw'
+
+  assign now_index = 'now' | date: '%m' | plus: 0 | minus: 1
+  assign month_names = 'January,February,March,April,May,June,July,August,September,October,November,December' | split: ','
+  assign now_month_name = month_names[now_index]
+
+  assign active_sort = collection.sort_by | default: collection.default_sort_by
+-%}
+
+<div
+  class="seed-section seed-collection seed-scheme-{{ scheme }}"
+  style="--seed-pad-top: {{ section.settings.padding_top }}px; --seed-pad-bottom: {{ section.settings.padding_bottom }}px;"
+>
+  <div class="seed-container">
+    {%- paginate collection.products by ppp -%}
+      <div
+        class="seed-collection__layout"
+        data-seed-sow-filter-root
+        data-count-noun="products"
+        data-count-noun-singular="product"
+        data-month-name="{{ now_month_name }}"
+      >
+        <aside class="seed-collection__filters" aria-label="Filters">
+          {%- if section.settings.show_category_filter -%}
+            <div class="seed-collection__group" role="group" aria-label="Filter by category">
+              <span class="seed-collection__group-label">Category</span>
+              <div class="seed-collection__chips">
+                <button type="button" class="seed-chip" data-seed-cat="all" aria-pressed="true">All</button>
+                <button type="button" class="seed-chip" data-seed-cat="vegetable" aria-pressed="false">Vegetables</button>
+                <button type="button" class="seed-chip" data-seed-cat="herb" aria-pressed="false">Herbs</button>
+                <button type="button" class="seed-chip" data-seed-cat="flower" aria-pressed="false">Flowers</button>
+              </div>
+            </div>
+          {%- endif -%}
+
+          {%- if section.settings.show_showonly_filter -%}
+            <div class="seed-collection__group" role="group" aria-label="Show only">
+              <span class="seed-collection__group-label">Show only</span>
+              <div class="seed-collection__chips">
+                <button type="button" class="seed-chip" data-seed-toggle="beginner" aria-pressed="false">Beginner friendly</button>
+                <button type="button" class="seed-chip" data-seed-toggle="container" aria-pressed="false">Container suitable</button>
+              </div>
+            </div>
+          {%- endif -%}
+
+          {%- if section.settings.show_sownow_filter -%}
+            <div class="seed-collection__group" role="group" aria-label="Sowing window">
+              <span class="seed-collection__group-label">This month</span>
+              <div class="seed-collection__chips" data-seed-when-region hidden>
+                <button type="button" class="seed-chip" data-seed-toggle="sownow" aria-pressed="false">Sowable now</button>
+              </div>
+              <p class="seed-collection__hint" data-seed-when-no-region>
+                <button type="button" class="seed-collection__hint-btn" data-seed-open="seed-region-sheet">Set your area</button>
+                to filter by what's sowable now.
+              </p>
+            </div>
+          {%- endif -%}
+        </aside>
+
+        <div class="seed-collection__results">
+          <div class="seed-collection__bar">
+            <p class="seed-collection__status" role="status" data-seed-sow-status>
+              {{ collection.products_count }}{% if collection.products_count == 1 %} product{% else %} products{% endif %}
+            </p>
+
+            {%- if section.settings.show_sort and collection.sort_options.size > 0 -%}
+              <form class="seed-collection__sort" method="get">
+                <label for="seed-sort-{{ section.id }}">Sort</label>
+                <select id="seed-sort-{{ section.id }}" name="sort_by" data-seed-sort>
+                  {%- for opt in collection.sort_options -%}
+                    <option value="{{ opt.value }}"{% if opt.value == active_sort %} selected{% endif %}>{{ opt.name | escape }}</option>
+                  {%- endfor -%}
+                </select>
+                <noscript><button type="submit" class="seed-btn seed-btn--secondary">Sort</button></noscript>
+              </form>
+            {%- endif -%}
+          </div>
+
+          {%- if collection.products.size > 0 -%}
+            <div class="seed-collection__grid" data-seed-sow-cards>
+              {%- for product in collection.products -%}
+                {% render 'seed-product-card',
+                  product: product,
+                  region_aware: true,
+                  region_filter: false,
+                  filter_data: true,
+                  sizes: card_sizes
+                %}
+              {%- endfor -%}
+            </div>
+
+            <div class="seed-collection__empty" data-seed-sow-empty hidden>
+              <svg aria-hidden="true" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 21V11"/><path d="M12 13c0-4 3-6 7-6 0 4-3 6-7 6z"/><path d="M12 16c0-3-2-5-6-5 0 3 2 5 6 5z"/><path d="M6 21h12"/>
+              </svg>
+              <h2 class="seed-h3">Nothing matches those filters</h2>
+              <p>Try fewer filters to see more of this collection.</p>
+              <button type="button" class="seed-btn seed-btn--secondary" data-seed-sow-clear>Clear filters</button>
+            </div>
+
+            {%- if paginate.pages > 1 -%}
+              <nav class="seed-collection__pagination" aria-label="Pagination">
+                {{ paginate | default_pagination }}
+              </nav>
+            {%- endif -%}
+          {%- else -%}
+            <div class="seed-collection__empty">
+              <svg aria-hidden="true" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 21V11"/><path d="M12 13c0-4 3-6 7-6 0 4-3 6-7 6z"/><path d="M12 16c0-3-2-5-6-5 0 3 2 5 6 5z"/><path d="M6 21h12"/>
+              </svg>
+              <h2 class="seed-h3">This collection is empty</h2>
+              <p>New packets and kits land here as the shop grows.</p>
+              <a class="seed-btn seed-btn--secondary" href="{{ routes.all_products_collection_url }}">Browse all seeds</a>
+            </div>
+          {%- endif -%}
+        </div>
+      </div>
+    {%- endpaginate -%}
+  </div>
+</div>
+
+<script src="{{ 'seed-sow-filter.js' | asset_url }}" defer></script>
+<script>
+  (function () {
+    var sel = document.getElementById('seed-sort-{{ section.id }}');
+    if (sel) sel.addEventListener('change', function () {
+      if (sel.form) sel.form.submit();
+    });
+  })();
+</script>
+
+{% stylesheet %}
+  .seed-collection__layout {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 32px 48px;
+    align-items: flex-start;
+  }
+  .seed-collection__filters {
+    flex: 1 1 220px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    min-width: 0;
+  }
+  .seed-collection__group { display: flex; flex-direction: column; gap: 8px; }
+  .seed-collection__group-label {
+    font-weight: var(--seed-weight-ui);
+    font-size: var(--seed-text-small);
+  }
+  .seed-collection__chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .seed-collection__hint { margin: 0; font-size: var(--seed-text-small); color: var(--seed-fg-2); }
+  .seed-collection__hint-btn {
+    background: none;
+    border: 0;
+    padding: 0;
+    font: inherit;
+    color: var(--seed-teal);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+
+  .seed-collection__results {
+    flex: 999 1 520px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+  .seed-collection__bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 24px;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .seed-collection__status { margin: 0; font-weight: var(--seed-weight-ui); }
+  .seed-collection__sort {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .seed-collection__sort label {
+    font-size: var(--seed-text-small);
+    font-weight: var(--seed-weight-ui);
+  }
+  .seed-collection__sort select {
+    font: inherit;
+    font-size: var(--seed-text-small);
+    color: inherit;
+    background: var(--seed-white);
+    border: 1px solid var(--seed-border);
+    border-radius: var(--seed-radius-pill);
+    padding: 8px 14px;
+    min-height: 40px;
+    cursor: pointer;
+  }
+
+  .seed-collection__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr));
+    gap: 28px 24px;
+  }
+  .seed-collection__grid [data-seed-sow-card].seed-is-filtered { display: none; }
+
+  .seed-collection__empty {
+    border: 2px dashed var(--seed-fg-2);
+    border-radius: var(--seed-radius-card);
+    padding: 48px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    align-items: center;
+    text-align: center;
+    color: var(--seed-fg-2);
+  }
+  .seed-collection__empty h2,
+  .seed-collection__empty p { margin: 0; max-width: 440px; }
+
+  .seed-collection__pagination { display: flex; justify-content: center; }
+
+  @media (max-width: 749.98px) {
+    .seed-collection__layout { gap: 24px; }
+    .seed-collection__filters { flex-basis: 100%; }
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "Collection browser",
+  "tag": "section",
+  "settings": [
+    { "type": "range", "id": "products_per_page", "label": "Products per page", "min": 8, "max": 50, "step": 1, "default": 48 },
+    { "type": "header", "content": "Filters" },
+    { "type": "checkbox", "id": "show_category_filter", "label": "Show category filter", "default": true, "info": "Vegetables / Herbs / Flowers. Turn off on a collection that is already one category." },
+    { "type": "checkbox", "id": "show_showonly_filter", "label": "Show \"Beginner / Container\" toggles", "default": true },
+    { "type": "checkbox", "id": "show_sownow_filter", "label": "Show \"Sowable now\" toggle", "default": true, "info": "Region-aware; appears once the visitor sets their area." },
+    { "type": "checkbox", "id": "show_sort", "label": "Show sort control", "default": true },
+    { "type": "header", "content": "Appearance" },
+    {
+      "type": "select",
+      "id": "color_scheme",
+      "label": "Colour scheme",
+      "options": [
+        { "value": "1", "label": "Off-white" },
+        { "value": "2", "label": "White" },
+        { "value": "3", "label": "Sage tint" },
+        { "value": "4", "label": "Deep teal" }
+      ],
+      "default": "2"
+    },
+    { "type": "range", "id": "padding_top", "label": "Padding top", "min": 0, "max": 160, "step": 4, "unit": "px", "default": 48 },
+    { "type": "range", "id": "padding_bottom", "label": "Padding bottom", "min": 0, "max": 160, "step": 4, "unit": "px", "default": 80 }
+  ],
+  "presets": [
+    { "name": "Collection browser" }
+  ]
+}
+{% endschema %}

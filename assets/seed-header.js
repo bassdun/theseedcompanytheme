@@ -67,9 +67,55 @@ if (!window.__seedHeaderInit) {
     window.addEventListener('scroll', onScroll, { passive: true });
   };
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initSticky, { once: true });
-  } else {
+  /**
+   * Desktop image mega-menu. Mouse reveal is pure CSS (:hover); this keeps
+   * `aria-expanded` in sync and adds keyboard support: the panel opens while
+   * focus is inside the item, closes when focus leaves, and Escape closes it
+   * and returns focus to the trigger (a one-shot `escaped` flag stops the
+   * refocus from immediately re-opening it).
+   */
+  const initMega = () => {
+    document.querySelectorAll('[data-seed-mega]').forEach((item) => {
+      const trigger = item.querySelector('.seed-nav__link');
+      if (!trigger) return;
+      let escaped = false;
+      const open = () => {
+        item.classList.add('is-open');
+        trigger.setAttribute('aria-expanded', 'true');
+      };
+      const close = () => {
+        item.classList.remove('is-open');
+        trigger.setAttribute('aria-expanded', 'false');
+      };
+      item.addEventListener('focusin', () => {
+        if (escaped) { escaped = false; return; }
+        open();
+      });
+      item.addEventListener('focusout', (event) => {
+        if (!item.contains(event.relatedTarget)) close();
+      });
+      item.addEventListener('pointerenter', open);
+      item.addEventListener('pointerleave', () => {
+        if (!item.contains(document.activeElement)) close();
+      });
+      item.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && item.classList.contains('is-open')) {
+          escaped = true;
+          close();
+          trigger.focus();
+        }
+      });
+    });
+  };
+
+  const init = () => {
     initSticky();
+    initMega();
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, { once: true });
+  } else {
+    init();
   }
 }
