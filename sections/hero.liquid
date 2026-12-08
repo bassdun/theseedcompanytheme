@@ -1,10 +1,14 @@
 {% comment %}
   Section contract — Homepage hero (bespoke, The Seed Company).
 
-  The deep-teal opening band: a sentence-case headline, a short subhead, and up
-  to two buttons, with an optional image alongside. Static content only (no
-  catalogue data). Scheme defaults to deep teal (scheme-4); merchant can change
-  it and the padding like any other section.
+  The opening band, in one of two layouts:
+    • "full" — a full-bleed lifestyle image with a dark scrim and light,
+      overlaid headline / subhead / buttons (image-led, Frond-style). When no
+      merchant image is set it falls back to the bundled asset hero-sowing.jpg,
+      so the homepage is image-led out of the box.
+    • "band" — a solid colour-scheme band, text with an optional image
+      alongside (image_position left / right).
+  Static content only (no catalogue data).
 
   @example
   index.json, first section. Add 0–2 "Button" blocks (primary / secondary).
@@ -13,79 +17,126 @@
 {%- liquid
   assign scheme = section.settings.color_scheme
   assign img = section.settings.image
+  assign is_full = false
+  if section.settings.layout == 'full'
+    assign is_full = true
+  endif
 -%}
 
-<div
-  class="seed-section seed-hero seed-scheme-{{ scheme }}{% if section.settings.rounded_bottom %} seed-hero--band{% endif %}{% if section.settings.image_position == 'left' %} seed-hero--media-left{% endif %}"
-  style="--seed-pad-top: {{ section.settings.padding_top }}px; --seed-pad-bottom: {{ section.settings.padding_bottom }}px;"
->
-  <div class="seed-container seed-hero__inner{% unless img %} seed-hero__inner--text-only{% endunless %}">
-    <div class="seed-hero__text">
-      {%- if section.settings.heading != blank -%}
-        <h1 class="seed-hero__title seed-display">{{ section.settings.heading }}</h1>
-      {%- endif -%}
-      {%- if section.settings.subheading != blank -%}
-        <p class="seed-hero__sub">{{ section.settings.subheading }}</p>
-      {%- endif -%}
-      {%- if section.blocks.size > 0 -%}
-        <div class="seed-hero__actions">
-          {%- for block in section.blocks -%}
-            {%- if block.type == 'button' and block.settings.label != blank -%}
-              <a
-                class="seed-btn seed-btn--{{ block.settings.style }}"
-                href="{{ block.settings.link | default: '#' }}"
-                {% if block.settings.open_in_new_tab %}target="_blank" rel="noopener"{% endif %}
-                {{ block.shopify_attributes }}
-              >{{ block.settings.label | escape }}</a>
-            {%- endif -%}
-          {%- endfor -%}
+{%- capture actions -%}
+  {%- if section.blocks.size > 0 -%}
+    <div class="seed-hero__actions">
+      {%- for block in section.blocks -%}
+        {%- if block.type == 'button' and block.settings.label != blank -%}
+          <a
+            class="seed-btn seed-btn--{{ block.settings.style }}"
+            href="{{ block.settings.link | default: '#' }}"
+            {% if block.settings.open_in_new_tab %}target="_blank" rel="noopener"{% endif %}
+            {{ block.shopify_attributes }}
+          >{{ block.settings.label | escape }}</a>
+        {%- endif -%}
+      {%- endfor -%}
+    </div>
+  {%- endif -%}
+{%- endcapture -%}
+
+{%- if is_full -%}
+  <div
+    class="seed-section seed-hero seed-hero--full seed-scheme-{{ scheme }}{% if section.settings.rounded_bottom %} seed-hero--band-radius{% endif %}"
+    style="--seed-pad-top: {{ section.settings.padding_top }}px; --seed-pad-bottom: {{ section.settings.padding_bottom }}px;"
+  >
+    {%- if img != blank -%}
+      {{
+        img
+        | image_url: width: 2000
+        | image_tag:
+          widths: '800, 1200, 1600, 2000',
+          sizes: '100vw',
+          class: 'seed-hero__bg',
+          loading: 'eager',
+          fetchpriority: 'high',
+          alt: ''
+      }}
+    {%- else -%}
+      <img
+        class="seed-hero__bg"
+        src="{{ 'hero-sowing.jpg' | asset_url }}"
+        alt=""
+        width="2000"
+        height="1333"
+        loading="eager"
+        fetchpriority="high"
+      >
+    {%- endif -%}
+    <span class="seed-hero__scrim" aria-hidden="true"></span>
+
+    <div class="seed-container seed-hero__inner seed-hero__inner--full">
+      <div class="seed-hero__text">
+        {%- if section.settings.heading != blank -%}
+          <h1 class="seed-hero__title seed-display">{{ section.settings.heading }}</h1>
+        {%- endif -%}
+        {%- if section.settings.subheading != blank -%}
+          <p class="seed-hero__sub">{{ section.settings.subheading }}</p>
+        {%- endif -%}
+        {{ actions }}
+      </div>
+    </div>
+  </div>
+{%- else -%}
+  <div
+    class="seed-section seed-hero seed-hero--band seed-scheme-{{ scheme }}{% if section.settings.rounded_bottom %} seed-hero--band-radius{% endif %}{% if section.settings.image_position == 'left' %} seed-hero--media-left{% endif %}"
+    style="--seed-pad-top: {{ section.settings.padding_top }}px; --seed-pad-bottom: {{ section.settings.padding_bottom }}px;"
+  >
+    <div class="seed-container seed-hero__inner{% unless img != blank %} seed-hero__inner--text-only{% endunless %}">
+      <div class="seed-hero__text">
+        {%- if section.settings.heading != blank -%}
+          <h1 class="seed-hero__title seed-display">{{ section.settings.heading }}</h1>
+        {%- endif -%}
+        {%- if section.settings.subheading != blank -%}
+          <p class="seed-hero__sub">{{ section.settings.subheading }}</p>
+        {%- endif -%}
+        {{ actions }}
+      </div>
+
+      {%- if img != blank -%}
+        <div class="seed-hero__media">
+          {{
+            img
+            | image_url: width: 1400
+            | image_tag:
+              widths: '400, 600, 800, 1000, 1200, 1400',
+              sizes: '(min-width: 750px) 44vw, 100vw',
+              class: 'seed-hero__img',
+              loading: 'eager',
+              fetchpriority: 'high',
+              alt: img.alt | default: ''
+          }}
         </div>
       {%- endif -%}
     </div>
-
-    {%- if img -%}
-      <div class="seed-hero__media">
-        {{
-          img
-          | image_url: width: 1400
-          | image_tag:
-            widths: '400, 600, 800, 1000, 1200, 1400',
-            sizes: '(min-width: 750px) 44vw, 100vw',
-            class: 'seed-hero__img',
-            loading: 'eager',
-            fetchpriority: 'high',
-            alt: img.alt | default: ''
-        }}
-      </div>
-    {%- endif -%}
   </div>
-</div>
+{%- endif -%}
 
 {% stylesheet %}
-  .seed-hero--band {
+  /* shared */
+  .seed-hero__title { margin: 0; text-wrap: balance; }
+  .seed-hero__sub { margin: 0; font-size: 20px; line-height: 1.4; max-width: 46ch; }
+  .seed-hero__actions { display: flex; flex-wrap: wrap; gap: 12px; }
+  .seed-hero--band-radius {
     border-end-start-radius: var(--seed-radius-band);
     border-end-end-radius: var(--seed-radius-band);
   }
-  .seed-hero__inner {
-    display: grid;
-    gap: 32px 48px;
-  }
-  .seed-hero__text {
+
+  /* band layout */
+  .seed-hero--band .seed-hero__inner { display: grid; gap: 32px 48px; }
+  .seed-hero--band .seed-hero__text {
     display: flex;
     flex-direction: column;
     gap: 24px;
     align-items: flex-start;
     min-width: 0;
   }
-  .seed-hero__title { margin: 0; text-wrap: balance; }
-  .seed-hero__sub {
-    margin: 0;
-    font-size: 20px;
-    line-height: 1.4;
-    max-width: 48ch;
-    color: var(--seed-fg-2);
-  }
-  .seed-hero__actions { display: flex; flex-wrap: wrap; gap: 12px; }
+  .seed-hero--band .seed-hero__sub { color: var(--seed-fg-2); }
   .seed-hero__media { min-width: 0; }
   .seed-hero__img {
     display: block;
@@ -96,9 +147,8 @@
     border-radius: var(--seed-radius-card);
     background: var(--seed-surface);
   }
-
   @container (min-width: 750px) {
-    .seed-hero__inner:not(.seed-hero__inner--text-only) {
+    .seed-hero--band .seed-hero__inner:not(.seed-hero__inner--text-only) {
       grid-template-columns: 1.1fr 0.9fr;
       align-items: center;
     }
@@ -106,6 +156,52 @@
       grid-template-columns: 0.9fr 1.1fr;
     }
     .seed-hero--media-left .seed-hero__text { order: 2; }
+  }
+
+  /* full-bleed layout */
+  .seed-hero--full {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    align-items: center;
+    overflow: hidden;
+    min-height: clamp(440px, 64vh, 640px);
+  }
+  .seed-hero__bg {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .seed-hero__scrim {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background:
+      linear-gradient(90deg, rgba(23, 32, 19, 0.80) 0%, rgba(23, 32, 19, 0.5) 45%, rgba(23, 32, 19, 0.18) 100%),
+      linear-gradient(0deg, rgba(23, 32, 19, 0.38), rgba(23, 32, 19, 0) 42%);
+  }
+  .seed-hero--full .seed-hero__inner--full { display: flex; }
+  .seed-hero--full .seed-hero__text {
+    max-width: 620px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    align-items: flex-start;
+    color: var(--seed-white);
+  }
+  .seed-hero--full .seed-hero__title { color: var(--seed-white); }
+  .seed-hero--full .seed-hero__sub { color: var(--seed-on-dark-2); font-size: 21px; }
+  .seed-hero--full .seed-btn--secondary {
+    color: var(--seed-white);
+    border-color: rgba(255, 255, 255, 0.7);
+    background: transparent;
+  }
+  .seed-hero--full .seed-btn--secondary:hover {
+    background: rgba(255, 255, 255, 0.12);
+    border-color: var(--seed-white);
   }
 {% endstylesheet %}
 
@@ -137,22 +233,32 @@
   "max_blocks": 2,
   "settings": [
     {
+      "type": "select",
+      "id": "layout",
+      "label": "Layout",
+      "options": [
+        { "value": "full", "label": "Full-bleed image" },
+        { "value": "band", "label": "Colour band" }
+      ],
+      "default": "full"
+    },
+    {
       "type": "inline_richtext",
       "id": "heading",
       "label": "Heading",
-      "default": "Seeds, kits and sowing advice for your part of South Africa."
+      "default": "Grow it from seed"
     },
     {
       "type": "text",
       "id": "subheading",
       "label": "Subheading",
-      "default": "Tell us where you garden. We'll show you what to sow now."
+      "default": "Seeds, kits and month-by-month sowing advice for your corner of South Africa."
     },
-    { "type": "image_picker", "id": "image", "label": "Image" },
+    { "type": "image_picker", "id": "image", "label": "Image", "info": "Full-bleed background, or the side image in band layout. Falls back to a bundled photo when empty." },
     {
       "type": "select",
       "id": "image_position",
-      "label": "Image position",
+      "label": "Image position (band layout)",
       "options": [
         { "value": "right", "label": "Right" },
         { "value": "left", "label": "Left" }

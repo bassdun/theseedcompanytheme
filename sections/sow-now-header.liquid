@@ -1,0 +1,179 @@
+{% comment %}
+  Section contract — Sow-now header (bespoke, The Seed Company).
+
+  Deep-teal hero for the What-to-sow-now page. One shared template serves the
+  general page and the four region landing pages; the region is read from the
+  page handle (sow-now-<region>). On a region page the region name and intro are
+  rendered server-side (indexable, correct without JS); on the general page
+  region.js fills the saved region name (or "South Africa") and swaps the
+  Set/Change control. The month echo keeps cached pages current.
+
+  @example page.sow-now.json, first section.
+{% endcomment %}
+
+{%- liquid
+  assign scheme = section.settings.color_scheme
+
+  assign page_region = ''
+  if template.name == 'page'
+    case page.handle
+      when 'sow-now-western-cape'
+        assign page_region = 'western-cape'
+      when 'sow-now-highveld'
+        assign page_region = 'highveld'
+      when 'sow-now-kzn-coast-lowveld'
+        assign page_region = 'kzn-coast-lowveld'
+      when 'sow-now-container-balcony'
+        assign page_region = 'container-balcony'
+    endcase
+  endif
+
+  assign now_month = 'now' | date: '%m' | plus: 0
+  assign now_index = now_month | minus: 1
+  assign month_names = 'January,February,March,April,May,June,July,August,September,October,November,December' | split: ','
+  assign now_month_name = month_names[now_index]
+
+  assign region_name = 'South Africa'
+  assign region_intro = section.settings.intro_general
+  case page_region
+    when 'western-cape'
+      assign region_name = 'Western Cape'
+      assign region_intro = section.settings.intro_western_cape
+    when 'highveld'
+      assign region_name = 'Highveld'
+      assign region_intro = section.settings.intro_highveld
+    when 'kzn-coast-lowveld'
+      assign region_name = 'KZN Coast & Lowveld'
+      assign region_intro = section.settings.intro_kzn_coast_lowveld
+    when 'container-balcony'
+      assign region_name = 'Containers & balcony'
+      assign region_intro = section.settings.intro_container_balcony
+  endcase
+-%}
+
+<div
+  class="seed-section seed-sow-now-header seed-scheme-{{ scheme }}"
+  style="--seed-pad-top: {{ section.settings.padding_top }}px; --seed-pad-bottom: {{ section.settings.padding_bottom }}px;"
+>
+  <div class="seed-container seed-sow-now-header__inner">
+    <div class="seed-sow-now-header__meta">
+      <span class="seed-eyebrow seed-sow-now-header__eyebrow">
+        <span data-seed-month-name>{{ now_month_name }}</span>
+        &middot;
+        {%- if page_region != blank -%}
+          {{ region_name | escape }}
+        {%- else -%}
+          <span data-seed-region-name data-seed-region-default="South Africa">South Africa</span>
+        {%- endif -%}
+      </span>
+      <button type="button" class="seed-sow-now-header__change" data-seed-open="seed-region-sheet">
+        {%- if page_region != blank -%}
+          {{ 'Change area' }}
+        {%- else -%}
+          <span data-seed-when-no-region>Set my area</span><span data-seed-when-region hidden>Change area</span>
+        {%- endif -%}
+      </button>
+    </div>
+
+    <h1 class="seed-display seed-sow-now-header__title">
+      {%- if page_region != blank -%}
+        What to sow now in {{ region_name | escape }}
+      {%- else -%}
+        What to sow now in <span data-seed-region-name data-seed-region-default="South Africa">South Africa</span>
+      {%- endif -%}
+    </h1>
+
+    {%- if region_intro != blank -%}
+      <p class="seed-sow-now-header__intro">{{ region_intro }}</p>
+    {%- endif -%}
+  </div>
+</div>
+
+{% stylesheet %}
+  .seed-sow-now-header__inner {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    align-items: flex-start;
+  }
+  .seed-sow-now-header__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    align-items: center;
+  }
+  .seed-sow-now-header__change {
+    background: none;
+    border: 0;
+    padding: 0;
+    font: inherit;
+    font-weight: var(--seed-weight-ui);
+    color: inherit;
+    cursor: pointer;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .seed-sow-now-header__title { margin: 0; text-wrap: balance; }
+  .seed-sow-now-header__intro { margin: 0; max-width: 52ch; color: var(--seed-fg-2); }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "Sow-now header",
+  "tag": "section",
+  "settings": [
+    { "type": "paragraph", "content": "The region is read from the page handle (sow-now-highveld, sow-now-western-cape, sow-now-kzn-coast-lowveld, sow-now-container-balcony). A plain sow-now page shows the general, auto-detected state." },
+    {
+      "type": "richtext",
+      "id": "intro_general",
+      "label": "Intro — general page",
+      "default": "<p>A general list for South Africa. Set your area and we'll narrow it to the packets and kits that suit your garden this month.</p>"
+    },
+    {
+      "type": "richtext",
+      "id": "intro_western_cape",
+      "label": "Intro — Western Cape",
+      "default": "<p>Winter-rainfall gardens with mild, Mediterranean-style summers. We'll show the cool- and warm-season crops to sow around your rhythm.</p>"
+    },
+    {
+      "type": "richtext",
+      "id": "intro_highveld",
+      "label": "Intro — Highveld",
+      "default": "<p>Summer-rainfall interior with frosty winters. We'll show what to get in before and after the cold, so plants are ready in time.</p>"
+    },
+    {
+      "type": "richtext",
+      "id": "intro_kzn_coast_lowveld",
+      "label": "Intro — KZN Coast & Lowveld",
+      "default": "<p>Warm, humid and nearly frost-free, with a long growing season. We'll show what still goes in now along the coast and in the Lowveld.</p>"
+    },
+    {
+      "type": "richtext",
+      "id": "intro_container_balcony",
+      "label": "Intro — Containers & balcony",
+      "default": "<p>Pots, balconies and windowsills, in any region. We'll show the compact, quick crops that cope well in a container.</p>"
+    },
+    { "type": "header", "content": "Appearance" },
+    {
+      "type": "select",
+      "id": "color_scheme",
+      "label": "Colour scheme",
+      "options": [
+        { "value": "1", "label": "Off-white" },
+        { "value": "2", "label": "White" },
+        { "value": "3", "label": "Sage tint" },
+        { "value": "4", "label": "Deep teal" }
+      ],
+      "default": "4"
+    },
+    { "type": "range", "id": "padding_top", "label": "Padding top", "min": 0, "max": 160, "step": 4, "unit": "px", "default": 72 },
+    { "type": "range", "id": "padding_bottom", "label": "Padding bottom", "min": 0, "max": 160, "step": 4, "unit": "px", "default": 72 }
+  ],
+  "presets": [
+    { "name": "Sow-now header" }
+  ]
+}
+{% endschema %}

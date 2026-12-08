@@ -1,65 +1,206 @@
 {% comment %}
   Section contract — Sow-now grid (bespoke, The Seed Company).
 
-  A region-aware teaser of what to sow this month. Renders a pool collection as
-  region-aware cards; assets/region.js badges the in-season ones and (when the
-  filter is on) hides those out of season for the saved region. Shows a
-  "set your area" banner until a region is chosen, and can append a featured
-  kit. Liquid can't read the saved region, so all region behaviour is client
-  side; the appended kit keeps the grid from ever looking empty.
+  Region-aware grid of what to sow this month, in two modes:
+
+  - Teaser (show_filters off — homepage): a short pool rendered as region-aware
+    cards. assets/region.js badges the in-season ones and (with region_filter)
+    hides those out of season for the saved region, and an optional featured kit
+    is appended so the row never looks empty.
+
+  - Browser (show_filters on — page.sow-now.json): a filterable grid with a
+    category + "show only" sidebar. One shared template serves the general page
+    and the four region landing pages; the region is read from the page handle
+    (sow-now-<region>). On a region page the in-season set is rendered
+    server-side for that region (indexable, correct without JS); on the general
+    page region.js filters by the saved region client-side and shows a general
+    South Africa list until an area is chosen. The sidebar itself is client-side
+    (assets/seed-sow-filter.js), layered over region.js: region.js owns each
+    card's `hidden` state, the filter toggles a `.seed-is-filtered` class, and
+    the live count reflects both.
 
   @example
-  index.json, below the region selector. Pick a "Sow now" pool collection.
+  index.json teaser: pool collection, limit 5, filters off.
+  page.sow-now.json browser: pool collection, limit 24, filters on.
 {% endcomment %}
 
 {%- liquid
   assign scheme = section.settings.color_scheme
   assign pool = collections[section.settings.collection]
   assign fk = all_products[section.settings.featured_kit]
+  assign filters_on = section.settings.show_filters
+
+  # Region landing: a fixed region derived from the page handle.
+  assign page_region = ''
+  assign months_key = ''
+  if filters_on and template.name == 'page'
+    case page.handle
+      when 'sow-now-western-cape'
+        assign page_region = 'western-cape'
+        assign months_key = 'months_western_cape'
+      when 'sow-now-highveld'
+        assign page_region = 'highveld'
+        assign months_key = 'months_highveld'
+      when 'sow-now-kzn-coast-lowveld'
+        assign page_region = 'kzn-coast-lowveld'
+        assign months_key = 'months_kzn_coast_lowveld'
+      when 'sow-now-container-balcony'
+        assign page_region = 'container-balcony'
+        assign months_key = 'months_container'
+    endcase
+  endif
+
+  assign now_month = 'now' | date: '%m' | plus: 0
+  assign now_index = now_month | minus: 1
+  assign month_names = 'January,February,March,April,May,June,July,August,September,October,November,December' | split: ','
+  assign now_month_name = month_names[now_index]
+
+  assign card_sizes = '(min-width: 990px) 20vw, (min-width: 750px) 30vw, 45vw'
+
+  # Server-side count for the status line and the no-results fallback.
+  assign ssr_count = 0
+  if filters_on and pool != blank
+    if page_region != blank
+      for product in pool.products
+        assign months = product.metafields.sow[months_key].value
+        if months contains now_month
+          assign ssr_count = ssr_count | plus: 1
+        endif
+      endfor
+    else
+      assign ssr_count = pool.products.size
+    endif
+    if ssr_count > section.settings.limit
+      assign ssr_count = section.settings.limit
+    endif
+  endif
+  assign packet_word = 'packets'
+  if ssr_count == 1
+    assign packet_word = 'packet'
+  endif
 -%}
 
 <div
-  class="seed-section seed-sow-now seed-scheme-{{ scheme }}"
+  class="seed-section seed-sow-now{% if filters_on %} seed-sow-now--browser{% endif %} seed-scheme-{{ scheme }}"
   style="--seed-pad-top: {{ section.settings.padding_top }}px; --seed-pad-bottom: {{ section.settings.padding_bottom }}px;"
 >
   <div class="seed-container seed-sow-now__inner">
-    <div class="seed-sow-now__head">
-      <div class="seed-sow-now__headings">
-        {%- if section.settings.heading != blank -%}
-          <h2 class="seed-h2">
-            {{ section.settings.heading | escape }}<span class="seed-sow-now__region" data-seed-when-region hidden> in <span data-seed-region-name></span></span>
-          </h2>
-        {%- endif -%}
-        {%- if section.settings.intro != blank -%}
-          <p class="seed-sow-now__intro">{{ section.settings.intro }}</p>
+    {%- unless filters_on -%}
+      <div class="seed-sow-now__head">
+        <div class="seed-sow-now__headings">
+          {%- if section.settings.heading != blank -%}
+            <h2 class="seed-h2">
+              {{ section.settings.heading | escape }}<span class="seed-sow-now__region" data-seed-when-region hidden> in <span data-seed-region-name></span></span>
+            </h2>
+          {%- endif -%}
+          {%- if section.settings.intro != blank -%}
+            <p class="seed-sow-now__intro">{{ section.settings.intro }}</p>
+          {%- endif -%}
+        </div>
+        {%- if section.settings.see_all_label != blank and section.settings.see_all_link != blank -%}
+          <a class="seed-link seed-sow-now__all" href="{{ section.settings.see_all_link }}">{{ section.settings.see_all_label | escape }}</a>
         {%- endif -%}
       </div>
-      {%- if section.settings.see_all_label != blank and section.settings.see_all_link != blank -%}
-        <a class="seed-link seed-sow-now__all" href="{{ section.settings.see_all_link }}">{{ section.settings.see_all_label | escape }}</a>
-      {%- endif -%}
-    </div>
+    {%- endunless -%}
 
-    <div class="seed-sow-now__banner" data-seed-when-no-region>
-      <span>Set your area to see what suits your garden this month.</span>
-      <button type="button" class="seed-link seed-sow-now__banner-btn" data-seed-open="seed-region-sheet">Set my area</button>
-    </div>
-
-    {%- if pool != blank and pool.products.size > 0 -%}
-      <div class="seed-sow-now__grid">
-        {%- for product in pool.products limit: section.settings.limit -%}
-          {% render 'seed-product-card',
-            product: product,
-            region_aware: true,
-            region_filter: section.settings.region_filter,
-            sizes: '(min-width: 990px) 18vw, (min-width: 750px) 30vw, 45vw'
-          %}
-        {%- endfor -%}
-        {%- if section.settings.show_featured_kit and fk != blank -%}
-          {% render 'seed-product-card', product: fk, region_aware: false, sizes: '(min-width: 990px) 18vw, (min-width: 750px) 30vw, 45vw' %}
+    {%- if filters_on -%}
+      <div
+        class="seed-sow-now__layout"
+        data-seed-sow-filter-root
+        data-region="{{ page_region }}"
+        data-month-name="{{ now_month_name }}"
+      >
+        {%- if page_region == blank -%}
+          <div class="seed-sow-now__banner" data-seed-when-no-region>
+            <span>{{ section.settings.no_region_text | default: 'You have not set your area yet, so this is a general list for South Africa. Set it for advice that fits your garden.' | escape }}</span>
+            <button type="button" class="seed-sow-now__banner-btn" data-seed-open="seed-region-sheet">Set my area</button>
+          </div>
         {%- endif -%}
+
+        <aside class="seed-sow-now__filters" aria-label="Filters">
+          <h2 class="seed-h3 seed-sow-now__filters-title">Filter</h2>
+          <div class="seed-sow-now__group" role="group" aria-label="Filter by category">
+            <span class="seed-sow-now__group-label">Category</span>
+            <div class="seed-sow-now__chips">
+              <button type="button" class="seed-chip" data-seed-cat="all" aria-pressed="true">All</button>
+              <button type="button" class="seed-chip" data-seed-cat="vegetable" aria-pressed="false">Vegetables</button>
+              <button type="button" class="seed-chip" data-seed-cat="herb" aria-pressed="false">Herbs</button>
+              <button type="button" class="seed-chip" data-seed-cat="flower" aria-pressed="false">Flowers</button>
+            </div>
+          </div>
+          <div class="seed-sow-now__group" role="group" aria-label="Show only">
+            <span class="seed-sow-now__group-label">Show only</span>
+            <div class="seed-sow-now__chips">
+              <button type="button" class="seed-chip" data-seed-toggle="beginner" aria-pressed="false">Beginner friendly</button>
+              <button type="button" class="seed-chip" data-seed-toggle="container" aria-pressed="false">Container suitable</button>
+            </div>
+          </div>
+        </aside>
+
+        <div class="seed-sow-now__results">
+          <p class="seed-sow-now__status" role="status" data-seed-sow-status>
+            {{ ssr_count }} {{ packet_word }} to sow in {{ now_month_name }}.
+          </p>
+
+          <div class="seed-sow-now__grid" data-seed-sow-cards{% if ssr_count == 0 %} hidden{% endif %}>
+            {%- if pool != blank and pool.products.size > 0 -%}
+              {%- if page_region != blank -%}
+                {%- assign shown = 0 -%}
+                {%- for product in pool.products -%}
+                  {%- if shown >= section.settings.limit -%}{%- break -%}{%- endif -%}
+                  {%- assign months = product.metafields.sow[months_key].value -%}
+                  {%- if months contains now_month -%}
+                    {%- assign shown = shown | plus: 1 -%}
+                    {% render 'seed-product-card', product: product, region_aware: false, filter_data: true, sizes: card_sizes %}
+                  {%- endif -%}
+                {%- endfor -%}
+              {%- else -%}
+                {%- for product in pool.products limit: section.settings.limit -%}
+                  {% render 'seed-product-card',
+                    product: product,
+                    region_aware: true,
+                    region_filter: section.settings.region_filter,
+                    filter_data: true,
+                    sizes: card_sizes
+                  %}
+                {%- endfor -%}
+              {%- endif -%}
+            {%- endif -%}
+          </div>
+
+          <div class="seed-sow-now__empty" data-seed-sow-empty{% if ssr_count != 0 %} hidden{% endif %}>
+            <svg aria-hidden="true" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 21V11"/><path d="M12 13c0-4 3-6 7-6 0 4-3 6-7 6z"/><path d="M12 16c0-3-2-5-6-5 0 3 2 5 6 5z"/><path d="M6 21h12"/>
+            </svg>
+            <h3 class="seed-h3">Nothing matches those filters this month</h3>
+            <p>Try fewer filters, or have a look at what is coming up next month.</p>
+            <button type="button" class="seed-btn seed-btn--secondary" data-seed-sow-clear>Clear filters</button>
+          </div>
+        </div>
       </div>
     {%- else -%}
-      <p class="seed-small">What to sow now will appear here once the shop is stocked for your region.</p>
+      <div class="seed-sow-now__banner" data-seed-when-no-region>
+        <span>Set your area to see what suits your garden this month.</span>
+        <button type="button" class="seed-sow-now__banner-btn" data-seed-open="seed-region-sheet">Set my area</button>
+      </div>
+
+      {%- if pool != blank and pool.products.size > 0 -%}
+        <div class="seed-sow-now__grid">
+          {%- for product in pool.products limit: section.settings.limit -%}
+            {% render 'seed-product-card',
+              product: product,
+              region_aware: true,
+              region_filter: section.settings.region_filter,
+              sizes: '(min-width: 990px) 18vw, (min-width: 750px) 30vw, 45vw'
+            %}
+          {%- endfor -%}
+          {%- if section.settings.show_featured_kit and fk != blank -%}
+            {% render 'seed-product-card', product: fk, region_aware: false, sizes: '(min-width: 990px) 18vw, (min-width: 750px) 30vw, 45vw' %}
+          {%- endif -%}
+        </div>
+      {%- else -%}
+        <p class="seed-small">What to sow now will appear here once the shop is stocked for your region.</p>
+      {%- endif -%}
     {%- endif -%}
 
     {%- if section.settings.note != blank -%}
@@ -67,6 +208,10 @@
     {%- endif -%}
   </div>
 </div>
+
+{%- if filters_on -%}
+  <script src="{{ 'seed-sow-filter.js' | asset_url }}" defer></script>
+{%- endif -%}
 
 {% stylesheet %}
   .seed-sow-now__inner { display: flex; flex-direction: column; gap: 24px; }
@@ -96,8 +241,10 @@
     border: 0;
     padding: 0;
     font: inherit;
+    font-weight: var(--seed-weight-ui);
     cursor: pointer;
     color: var(--seed-teal);
+    min-height: 44px;
   }
   .seed-sow-now__grid {
     display: grid;
@@ -106,10 +253,53 @@
   }
   .seed-sow-now__note { margin: 0; }
 
+  /* Browser mode: filter sidebar + results */
+  .seed-sow-now--browser .seed-sow-now__layout {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 32px 48px;
+    align-items: flex-start;
+  }
+  .seed-sow-now__filters {
+    flex: 1 1 220px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    min-width: 0;
+  }
+  .seed-sow-now__filters-title { margin: 0; }
+  .seed-sow-now__group { display: flex; flex-direction: column; gap: 8px; }
+  .seed-sow-now__group-label { font-weight: var(--seed-weight-ui); font-size: var(--seed-text-small); }
+  .seed-sow-now__chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .seed-sow-now__results {
+    flex: 999 1 560px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+  .seed-sow-now__status { margin: 0; font-weight: var(--seed-weight-ui); }
+  .seed-sow-now--browser .seed-sow-now__grid {
+    grid-template-columns: repeat(auto-fit, minmax(max(150px, calc((100% - 48px) / 3)), 1fr));
+  }
+  .seed-sow-now__grid [data-seed-sow-card].seed-is-filtered { display: none; }
+  .seed-sow-now__empty {
+    border: 2px dashed var(--seed-fg-2);
+    border-radius: var(--seed-radius-card);
+    padding: 40px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    align-items: center;
+    text-align: center;
+    color: var(--seed-fg-2);
+  }
+  .seed-sow-now__empty h3,
+  .seed-sow-now__empty p { margin: 0; max-width: 440px; }
+
   @container (max-width: 749.98px) {
-    .seed-sow-now__grid {
-      grid-template-columns: repeat(2, 1fr);
-    }
+    .seed-sow-now__grid { grid-template-columns: repeat(2, 1fr); }
+    .seed-sow-now--browser .seed-sow-now__grid { grid-template-columns: repeat(2, 1fr); }
   }
 {% endstylesheet %}
 
@@ -126,12 +316,16 @@
       "default": "<p>Set your area and we'll show the packets and kits in their sowing window this month.</p>"
     },
     { "type": "collection", "id": "collection", "label": "Pool collection", "info": "Products shown as candidates; region.js badges and filters by the saved region." },
-    { "type": "range", "id": "limit", "label": "Products shown", "min": 2, "max": 12, "step": 1, "default": 5 },
+    { "type": "range", "id": "limit", "label": "Products shown", "min": 2, "max": 48, "step": 1, "default": 5 },
     { "type": "checkbox", "id": "region_filter", "label": "Hide products out of season for the region", "default": true },
+    { "type": "header", "content": "Filter sidebar" },
+    { "type": "checkbox", "id": "show_filters", "label": "Show the filter sidebar (sow-now page)", "default": false, "info": "Turn on for the What-to-sow-now page. On a region landing page (handle sow-now-<region>) the in-season set is rendered server-side." },
+    { "type": "text", "id": "no_region_text", "label": "No-area banner text", "default": "You have not set your area yet, so this is a general list for South Africa. Set it for advice that fits your garden." },
+    { "type": "header", "content": "Featured kit (teaser only)" },
     { "type": "checkbox", "id": "show_featured_kit", "label": "Append a featured kit", "default": true },
     { "type": "product", "id": "featured_kit", "label": "Featured kit" },
     { "type": "text", "id": "note", "label": "Footnote", "default": "Sowing windows are a practical guide for home gardeners." },
-    { "type": "header", "content": "See-all link" },
+    { "type": "header", "content": "See-all link (teaser only)" },
     { "type": "text", "id": "see_all_label", "label": "Label", "default": "See everything to sow this month" },
     { "type": "url", "id": "see_all_link", "label": "Link" },
     { "type": "header", "content": "Appearance" },

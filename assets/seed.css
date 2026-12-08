@@ -9,36 +9,36 @@
  * only these tokens, the four colour schemes, and the saved region.
  *
  * Source of truth:
- *   - Look (palette, type, logo): the final brand sheet
- *     (deep teal #0E4F45 · lime olive #A3B159 · mid green #518B51 ·
- *      sage lime #92AE64 · off-white #F4F6F3 · white · near-black #12211E;
- *      typeface Outfit 400/500/600).
+ *   - Look (palette, type): Frond "garden" direction
+ *     (forest green #35611E · chartreuse #B4C656 · leaf green #4F7D2A ·
+ *      sage #8FA868 · pale-sage canvas #EDF0D5 · white · near-black #172013;
+ *      Anton display + Outfit 400/500/600). Supersedes the deep-teal brand sheet.
  *   - Structure/UX (sections, region system, layouts): theme design artifact.
  * ============================================================
  */
 
 :root {
-  /* --- Brand palette --- */
-  --seed-teal: #0E4F45;        /* deep teal — headings, header, wordmark, primary button */
-  --seed-teal-deep: #0A3A33;   /* derived — dark surface / primary-button hover on dark */
-  --seed-lime: #A3B159;        /* lime olive — highlights, "sow now" badge */
-  --seed-green: #518B51;       /* mid green — secondary UI, links, field borders */
-  --seed-sage: #92AE64;        /* sage lime — muted fills, disabled outlines */
-  --seed-off-white: #F4F6F3;   /* page background */
+  /* --- Brand palette (Frond "garden" direction; names kept, values remapped) --- */
+  --seed-teal: #35611E;        /* deep forest green — headings, header, wordmark, primary button */
+  --seed-teal-deep: #284A15;   /* darker forest — dark surface / primary-button hover on dark */
+  --seed-lime: #B4C656;        /* chartreuse — highlights, "sow now" badge */
+  --seed-green: #4F7D2A;       /* leaf green — secondary UI, links, field borders */
+  --seed-sage: #8FA868;        /* sage — muted fills, disabled outlines */
+  --seed-off-white: #EDF0D5;   /* pale sage canvas — page background */
   --seed-white: #FFFFFF;       /* cards, veins */
-  --seed-ink: #12211E;         /* near-black — body text */
+  --seed-ink: #172013;         /* near-black green — body text */
 
-  /* --- Derived neutrals (not in the brand sheet; kept minimal & on-palette) --- */
-  --seed-fg-2: #3C564E;        /* muted teal — secondary text on light (>=4.5:1 on off-white) */
-  --seed-tint: #E8EDE2;        /* soft sage tint — scheme-3 bg, tags, hovers */
-  --seed-on-dark-2: #C4D3CC;   /* muted off-white — secondary text on deep teal */
+  /* --- Derived neutrals (kept minimal & on-palette) --- */
+  --seed-fg-2: #48562F;        /* muted olive — secondary text on light (>=4.5:1 on canvas) */
+  --seed-tint: #DFE6C4;        /* soft sage tint — scheme-3 bg, tags, hovers */
+  --seed-on-dark-2: #CFDCB4;   /* muted canvas — secondary text on forest green */
   --seed-error: #A3261C;
 
-  /* --- Fonts (loaded in snippets/seed-head.liquid). One family, three weights. --- */
+  /* --- Fonts (loaded in snippets/seed-head.liquid). Anton display + Outfit body. --- */
   --seed-font: 'Outfit', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --seed-font-display: var(--seed-font);
+  --seed-font-display: 'Anton', 'Oswald', 'Arial Narrow', var(--seed-font);
   --seed-font-body: var(--seed-font);
-  --seed-weight-heading: 600;  /* Outfit SemiBold */
+  --seed-weight-heading: 600;  /* Outfit SemiBold (sub-headings / buttons) */
   --seed-weight-ui: 500;       /* Outfit Medium — nav / UI */
   --seed-weight-body: 400;     /* Outfit Regular */
 
@@ -169,9 +169,10 @@
   padding-inline: var(--seed-gutter);
 }
 
-/* Headings inside a section default to Outfit SemiBold, sentence case */
+/* Raw headings default to Outfit SemiBold; .seed-display / .seed-h2 opt into
+   the Anton condensed display face below. */
 .seed-section :is(h1, h2, h3, h4) {
-  font-family: var(--seed-font-display);
+  font-family: var(--seed-font-body);
   font-weight: var(--seed-weight-heading);
   color: var(--seed-fg);
   margin: 0;
@@ -186,30 +187,32 @@
  */
 .seed-display {
   font-family: var(--seed-font-display);
-  font-weight: var(--seed-weight-heading);
+  font-weight: 400; /* Anton is a single heavy weight */
   font-size: var(--seed-text-display);
-  line-height: 0.96;
-  letter-spacing: -0.015em;
+  line-height: 0.9;
+  letter-spacing: 0.005em;
+  text-transform: uppercase;
 }
 .seed-h2 {
   font-family: var(--seed-font-display);
-  font-weight: var(--seed-weight-heading);
+  font-weight: 400;
   font-size: var(--seed-text-h2);
-  line-height: 1.04;
-  letter-spacing: -0.01em;
+  line-height: 1.0;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
 }
 .seed-h1-product {
-  font-family: var(--seed-font-display);
+  font-family: var(--seed-font-body);
   font-weight: var(--seed-weight-heading);
   font-size: var(--seed-text-h1);
-  line-height: 1.04;
+  line-height: 1.08;
   letter-spacing: -0.01em;
 }
 .seed-h3 {
-  font-family: var(--seed-font-display);
+  font-family: var(--seed-font-body);
   font-weight: var(--seed-weight-heading);
   font-size: var(--seed-text-h3);
-  line-height: 1.15;
+  line-height: 1.2;
 }
 .seed-eyebrow,
 .seed-label {
@@ -251,13 +254,14 @@
   justify-content: center;
   gap: var(--seed-space-2);
   min-height: 48px;
-  padding: 0 24px;
-  border-radius: var(--seed-radius-control);
-  font-family: var(--seed-font-display);
+  padding: 0 28px;
+  border-radius: var(--seed-radius-pill);
+  font-family: var(--seed-font-body);
   font-weight: var(--seed-weight-heading);
   font-size: var(--seed-text-button);
   line-height: 1;
-  letter-spacing: 0.01em;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   text-decoration: none;
   cursor: pointer;
   border: 2px solid transparent;
