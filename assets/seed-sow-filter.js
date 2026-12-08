@@ -1,17 +1,26 @@
 /**
- * The Seed Company — sow-now grid filters.
+ * The Seed Company — sow-now / collection grid filters.
  *
- * Client-side category + "show only" sidebar for sections/sow-now-grid.liquid in
- * browser mode. It layers over assets/region.js: region.js owns each card's
- * `hidden` state (region-aware, out-of-season cards), this controller owns a
- * `.seed-is-filtered` class, and the live count + empty state reflect both. On a
- * region landing page the in-season set is server-rendered and never region-
- * hidden, so only the sidebar filters apply.
+ * Client-side category + "show only" sidebar. Used by two sections:
+ *   - sections/sow-now-grid.liquid (browser mode) — the What-to-sow-now page.
+ *   - sections/collection-browser.liquid — every collection page.
+ *
+ * It layers over assets/region.js: region.js owns each card's `hidden` state
+ * (region-aware, out-of-season cards) and sets `.is-sow-now` on in-season cards,
+ * this controller owns a `.seed-is-filtered` class, and the live count + empty
+ * state reflect both. On a region landing page the in-season set is server-
+ * rendered and never region-hidden, so only the sidebar filters apply.
  *
  * DOM contract (set by the section):
- *   [data-seed-sow-filter-root]   wrapper; data-month-name fallback for the count
+ *   [data-seed-sow-filter-root]   wrapper; data-month-name fallback for the count.
+ *                                 Optional data-count-noun / data-count-noun-singular
+ *                                 switch the status line to a plain "<n> products"
+ *                                 form (collection pages) instead of the sow-now
+ *                                 "<n> packets to sow in <month>." form.
  *   [data-seed-cat="all|vegetable|herb|flower"]   category chips (single-select)
- *   [data-seed-toggle="beginner|container"]       show-only chips (multi)
+ *   [data-seed-toggle="beginner|container|sownow"] show-only chips (multi). The
+ *                                 sownow toggle keeps only cards region.js has
+ *                                 marked .is-sow-now for the saved region + month.
  *   [data-seed-sow-cards]         grid; [data-seed-sow-card] each card with
  *                                 data-category / data-beginner / data-container
  *   [data-seed-sow-status]        live count line (owned here)
@@ -38,6 +47,8 @@
     }
     if (state.beginner && card.getAttribute('data-beginner') !== 'true') return false;
     if (state.container && card.getAttribute('data-container') !== 'true') return false;
+    // sownow reads region.js's in-season flag (set only when a region is chosen).
+    if (state.sownow && !card.classList.contains('is-sow-now')) return false;
     return true;
   }
 
@@ -49,10 +60,10 @@
     this.empty = root.querySelector('[data-seed-sow-empty]');
     this.catBtns = Array.prototype.slice.call(root.querySelectorAll('[data-seed-cat]'));
     this.toggleBtns = Array.prototype.slice.call(root.querySelectorAll('[data-seed-toggle]'));
-    this.state = { cat: 'all', beginner: false, container: false };
+    this.state = { cat: 'all', beginner: false, container: false, sownow: false };
     this.bind();
     this.apply();
-    // region.js sets card.hidden during its own load pass; recount next frame.
+    // region.js sets card.hidden / .is-sow-now during its own load pass; recount next frame.
     var self = this;
     if (window.requestAnimationFrame) {
       window.requestAnimationFrame(function () { self.apply(); });
@@ -80,12 +91,12 @@
     var clear = this.root.querySelector('[data-seed-sow-clear]');
     if (clear) {
       clear.addEventListener('click', function () {
-        self.state = { cat: 'all', beginner: false, container: false };
+        self.state = { cat: 'all', beginner: false, container: false, sownow: false };
         self.apply();
       });
     }
 
-    // The saved region changing re-hides cards in region.js; recount after.
+    // The saved region changing re-hides cards / re-flags .is-sow-now in region.js; recount after.
     document.addEventListener('seed:region:change', function () {
       if (window.requestAnimationFrame) {
         window.requestAnimationFrame(function () { self.apply(); });
@@ -114,9 +125,15 @@
     });
 
     if (this.status) {
-      var mn = monthName(this.root);
-      var word = visible === 1 ? ' packet' : ' packets';
-      this.status.textContent = visible + word + (mn ? ' to sow in ' + mn + '.' : ' to sow this month.');
+      var noun = this.root.getAttribute('data-count-noun');
+      if (noun) {
+        var singular = this.root.getAttribute('data-count-noun-singular') || noun;
+        this.status.textContent = visible + ' ' + (visible === 1 ? singular : noun);
+      } else {
+        var mn = monthName(this.root);
+        var word = visible === 1 ? ' packet' : ' packets';
+        this.status.textContent = visible + word + (mn ? ' to sow in ' + mn + '.' : ' to sow this month.');
+      }
     }
     if (this.empty) this.empty.hidden = visible !== 0;
     if (this.grid) this.grid.hidden = visible === 0;
