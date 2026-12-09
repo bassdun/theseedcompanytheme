@@ -1,0 +1,258 @@
+{% comment %}
+  Section contract — Contact (bespoke, The Seed Company).
+
+  Branded contact page: an optional intro + direct details column beside the
+  store contact form. Renders Shopify's {% form 'contact' %} and reuses the
+  shared .seed-field inputs and .seed-btn pill (assets/seed.css), so the form
+  matches the rest of the Frond UI. Preserves the name / email / phone / body
+  fields, required-email semantics, and the error + success states with
+  focus-managed live regions.
+
+  Pair with sections/page-header.liquid (use_page_title) for the title band.
+
+  @example templates/page.contact.json — after the page header.
+{% endcomment %}
+
+{%- liquid
+  assign scheme = section.settings.color_scheme
+  assign form_id = 'ContactForm-' | append: section.id
+  assign has_details = false
+  if section.settings.email != blank or section.settings.phone != blank or section.settings.hours != blank
+    assign has_details = true
+  endif
+-%}
+
+<div
+  class="seed-section seed-contact seed-scheme-{{ scheme }}"
+  style="--seed-pad-top: {{ section.settings.padding_top }}px; --seed-pad-bottom: {{ section.settings.padding_bottom }}px;"
+>
+  <div class="seed-container">
+    <div class="seed-contact__grid">
+      <div class="seed-contact__intro">
+        {%- if section.settings.intro != blank -%}
+          <div class="seed-prose seed-contact__intro-text">{{ section.settings.intro }}</div>
+        {%- endif -%}
+
+        {%- if section.settings.show_details and has_details -%}
+          <ul class="seed-contact__details" role="list">
+            {%- if section.settings.email != blank -%}
+              <li>
+                <span class="seed-label">{{ 'Email' }}</span>
+                <a class="seed-link" href="mailto:{{ section.settings.email | strip }}">{{ section.settings.email | escape }}</a>
+              </li>
+            {%- endif -%}
+            {%- if section.settings.phone != blank -%}
+              <li>
+                <span class="seed-label">{{ 'Phone' }}</span>
+                <a class="seed-link" href="tel:{{ section.settings.phone | remove: ' ' | strip }}">{{ section.settings.phone | escape }}</a>
+              </li>
+            {%- endif -%}
+            {%- if section.settings.hours != blank -%}
+              <li>
+                <span class="seed-label">{{ 'Hours' }}</span>
+                <span>{{ section.settings.hours | escape }}</span>
+              </li>
+            {%- endif -%}
+          </ul>
+        {%- endif -%}
+      </div>
+
+      <div class="seed-contact__form-col">
+        {%- form 'contact', id: form_id, class: 'seed-contact__form' -%}
+          {%- if form.posted_successfully? -%}
+            <p class="seed-contact__success" tabindex="-1" autofocus>
+              {{- section.settings.success_text | default: "Thanks — your message is on its way. We'll be in touch soon." | escape -}}
+            </p>
+          {%- endif -%}
+
+          {%- if form.errors -%}
+            <div class="seed-contact__error" tabindex="-1" autofocus>
+              {{- form.errors.translated_fields.email | capitalize }} {{ form.errors.messages.email -}}
+            </div>
+          {%- endif -%}
+
+          <div class="seed-field-group">
+            <label class="seed-field-label" for="{{ form_id }}-name">
+              {{- section.settings.name_label | default: 'Name' | escape -}}
+            </label>
+            <input
+              class="seed-field"
+              type="text"
+              id="{{ form_id }}-name"
+              name="contact[name]"
+              autocomplete="name"
+              value="{% if form.name %}{{ form.name }}{% elsif customer %}{{ customer.name }}{% endif %}"
+            >
+          </div>
+
+          <div class="seed-field-group">
+            <label class="seed-field-label" for="{{ form_id }}-email">
+              {{- section.settings.email_label | default: 'Email' | escape }} <span aria-hidden="true">*</span>
+            </label>
+            <input
+              class="seed-field"
+              type="email"
+              id="{{ form_id }}-email"
+              name="contact[email]"
+              autocomplete="email"
+              spellcheck="false"
+              autocapitalize="off"
+              aria-required="true"
+              {% if form.errors contains 'email' %}aria-invalid="true"{% endif %}
+              value="{% if form.email %}{{ form.email }}{% elsif customer %}{{ customer.email }}{% endif %}"
+            >
+          </div>
+
+          <div class="seed-field-group">
+            <label class="seed-field-label" for="{{ form_id }}-phone">
+              {{- section.settings.phone_label | default: 'Phone (optional)' | escape -}}
+            </label>
+            <input
+              class="seed-field"
+              type="tel"
+              id="{{ form_id }}-phone"
+              name="contact[phone]"
+              autocomplete="tel"
+              pattern="[0-9\-\+\s\(\)]*"
+              value="{% if form.phone %}{{ form.phone }}{% elsif customer %}{{ customer.phone }}{% endif %}"
+            >
+          </div>
+
+          <div class="seed-field-group">
+            <label class="seed-field-label" for="{{ form_id }}-body">
+              {{- section.settings.message_label | default: 'Message' | escape -}}
+            </label>
+            <textarea
+              class="seed-field seed-contact__textarea"
+              rows="6"
+              id="{{ form_id }}-body"
+              name="contact[body]"
+            >{{ form.body }}</textarea>
+          </div>
+
+          <button type="submit" class="seed-btn seed-btn--primary seed-contact__submit">
+            {{- section.settings.button_label | default: 'Send message' | escape -}}
+          </button>
+        {%- endform -%}
+      </div>
+    </div>
+  </div>
+</div>
+
+{% stylesheet %}
+  .seed-contact__grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--seed-space-7);
+    align-items: start;
+  }
+
+  @media screen and (min-width: 750px) {
+    .seed-contact__grid {
+      grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+      gap: var(--seed-space-9);
+    }
+  }
+
+  .seed-contact__intro-text {
+    margin-bottom: var(--seed-space-6);
+  }
+
+  .seed-contact__details {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--seed-space-5);
+  }
+
+  .seed-contact__details li {
+    display: flex;
+    flex-direction: column;
+    gap: var(--seed-space-1);
+  }
+
+  .seed-contact__form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--seed-space-5);
+  }
+
+  .seed-contact__textarea {
+    min-height: 160px;
+    padding-block: 10px;
+    resize: vertical;
+    line-height: 1.5;
+  }
+
+  .seed-contact__submit {
+    align-self: flex-start;
+    margin-top: var(--seed-space-2);
+  }
+
+  .seed-contact__success,
+  .seed-contact__error {
+    margin: 0;
+    padding: var(--seed-space-4) var(--seed-space-5);
+    border-radius: var(--seed-radius-card);
+    font-weight: var(--seed-weight-ui);
+  }
+
+  .seed-contact__success {
+    background: var(--seed-tint);
+    color: var(--seed-ink);
+    border: 1px solid var(--seed-border);
+  }
+
+  .seed-contact__error {
+    background: rgb(var(--seed-error-rgb, 180 42 42) / 0.08);
+    color: var(--seed-error);
+    border: 1px solid var(--seed-error);
+  }
+
+  @media screen and (max-width: 749px) {
+    .seed-contact__submit { align-self: stretch; text-align: center; }
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "Contact form",
+  "class": "section-wrapper",
+  "tag": "section",
+  "settings": [
+    { "type": "richtext", "id": "intro", "label": "Intro", "default": "<p>Questions about seeds, an order or what to sow? Send us a note and we'll get back to you.</p>" },
+    { "type": "header", "content": "Direct details" },
+    { "type": "checkbox", "id": "show_details", "label": "Show contact details", "default": true },
+    { "type": "text", "id": "email", "label": "Email address" },
+    { "type": "text", "id": "phone", "label": "Phone number" },
+    { "type": "text", "id": "hours", "label": "Hours / note" },
+    { "type": "header", "content": "Form" },
+    { "type": "text", "id": "name_label", "label": "Name label", "default": "Name" },
+    { "type": "text", "id": "email_label", "label": "Email label", "default": "Email" },
+    { "type": "text", "id": "phone_label", "label": "Phone label", "default": "Phone (optional)" },
+    { "type": "text", "id": "message_label", "label": "Message label", "default": "Message" },
+    { "type": "text", "id": "button_label", "label": "Button label", "default": "Send message" },
+    { "type": "text", "id": "success_text", "label": "Success message", "default": "Thanks — your message is on its way. We'll be in touch soon." },
+    { "type": "header", "content": "Appearance" },
+    {
+      "type": "select",
+      "id": "color_scheme",
+      "label": "Colour scheme",
+      "options": [
+        { "value": "1", "label": "Off-white" },
+        { "value": "2", "label": "White" },
+        { "value": "3", "label": "Sage tint" },
+        { "value": "4", "label": "Deep teal" }
+      ],
+      "default": "1"
+    },
+    { "type": "range", "id": "padding_top", "label": "Padding top", "min": 0, "max": 160, "step": 4, "unit": "px", "default": 56 },
+    { "type": "range", "id": "padding_bottom", "label": "Padding bottom", "min": 0, "max": 200, "step": 4, "unit": "px", "default": 96 }
+  ],
+  "presets": [
+    { "name": "Contact form" }
+  ]
+}
+{% endschema %}
