@@ -28,7 +28,7 @@ Tick items with `[x]`. Grouped by priority: **blockers** first, then settings, t
 
 - [ ] **Stock not received yet — set real quantities when it arrives.** All ~53 active products are *tracked* but at `0`, and overselling is **on** (`inventoryPolicy: CONTINUE`), so they are **not** shown as sold out and _can_ be ordered. That's fine while the store is password-gated, but it means the moment the password comes off, customers could order packets you can't ship yet. **Action:** once stock lands, set real quantities (I can bulk-set them in one pass), and decide whether to switch to **stop selling at 0** (`DENY`) so future stock-outs are handled honestly instead of overselling. _Don't open the store before stock is in and quantities are set (unless you deliberately want pre-orders)._
 - [ ] **Store policies — only Privacy is written.** Add in **Settings → Policies** (they'll pick up the branded styling automatically): Refund/Returns, Terms of Service, Shipping, Contact information.
-- [ ] **Timezone is EST (US).** Set to **(GMT+02:00) Johannesburg** in Settings → General — affects order timestamps, reports and any date logic.
+- [x] **Timezone fixed → (GMT+02:00) Johannesburg (SAST).** Was EST (US); set in Settings → General on 2026-12-09. Affects order timestamps, reports and date logic.
 - [ ] **Custom domain.** Store is on `*.myshopify.com`. Connect/verify the real domain and set it primary (Settings → Domains) before removing the password.
 
 ---
@@ -79,5 +79,5 @@ Tick items with `[x]`. Grouped by priority: **blockers** first, then settings, t
 | Inventory | ⏳ Awaiting stock — set real qty on arrival (overselling currently on) |
 | Policies | 🚩 1 of ~5 (Privacy only) |
 | Domain | ⬜ Verify/connect |
-| Timezone | 🚩 EST → fix to Johannesburg |
+| Timezone | ✅ Africa/Johannesburg (SAST) |
 | Go live | ⬜ Merge dev → main, then drop password |
