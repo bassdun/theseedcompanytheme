@@ -1,0 +1,60 @@
+{% comment %}
+  Section contract — Page body / long-form prose (bespoke, The Seed Company).
+
+  Renders a page's rich-text content in the Frond `.seed-prose` reading column
+  (typography defined in assets/seed.css, so it is shared with the store policy
+  pages). Reads the current page's content on a page template; an optional
+  richtext override lets a merchant hard-code copy for a one-off page.
+
+  Pair with sections/page-header.liquid (use_page_title) for the title band.
+
+  @example templates/page.json — after the page header.
+{% endcomment %}
+
+{%- liquid
+  assign scheme = section.settings.color_scheme
+  assign body = section.settings.content
+  if body == blank and page != blank
+    assign body = page.content
+  endif
+-%}
+
+<div
+  class="seed-section seed-page-content seed-scheme-{{ scheme }}"
+  style="--seed-pad-top: {{ section.settings.padding_top }}px; --seed-pad-bottom: {{ section.settings.padding_bottom }}px;"
+>
+  <div class="seed-container">
+    {%- if body != blank -%}
+      <div class="seed-prose seed-page-content__body">{{ body }}</div>
+    {%- endif -%}
+  </div>
+</div>
+
+{% schema %}
+{
+  "name": "Page content",
+  "class": "section-wrapper",
+  "tag": "section",
+  "settings": [
+    { "type": "richtext", "id": "content", "label": "Content override", "info": "Leave blank to show the page's own content. Set this only for a one-off page built from this template." },
+    { "type": "header", "content": "Appearance" },
+    {
+      "type": "select",
+      "id": "color_scheme",
+      "label": "Colour scheme",
+      "options": [
+        { "value": "1", "label": "Off-white" },
+        { "value": "2", "label": "White" },
+        { "value": "3", "label": "Sage tint" },
+        { "value": "4", "label": "Deep teal" }
+      ],
+      "default": "1"
+    },
+    { "type": "range", "id": "padding_top", "label": "Padding top", "min": 0, "max": 160, "step": 4, "unit": "px", "default": 48 },
+    { "type": "range", "id": "padding_bottom", "label": "Padding bottom", "min": 0, "max": 200, "step": 4, "unit": "px", "default": 88 }
+  ],
+  "presets": [
+    { "name": "Page content" }
+  ]
+}
+{% endschema %}
