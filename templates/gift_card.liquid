@@ -9,6 +9,11 @@
     {%- render 'stylesheets' -%}
     {{ 'template-giftcard.css' | asset_url | stylesheet_tag }}
 
+    {%- comment -%} Brand fonts: this standalone template renders no seed-head, which normally loads them. {%- endcomment -%}
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Outfit:wght@400;500;600&display=swap">
+
     <script type="importmap">
       {
         "imports": {
@@ -110,6 +115,123 @@
     {% # theme-check-enable AssetPreload %}
     {%- render 'theme-styles-variables' -%}
     {%- render 'color-palette' -%}
+
+    {%- comment -%}
+      Brand restyle (The Seed Company). Overrides template-giftcard.css with the
+      Frond look using the global --seed-* tokens from assets/seed.css (loaded
+      above). Placed last in <head> so it wins the cascade; markup and the QR /
+      copy / Apple Wallet components are untouched.
+    {%- endcomment -%}
+    {% style %}
+      .gift-card {
+        --buttons-max-width: min(20rem, 100%);
+        background: var(--seed-tint);
+        color: var(--seed-ink);
+        font-family: var(--seed-font-body);
+        min-height: 100svh;
+        box-sizing: border-box;
+      }
+
+      .gift-card header {
+        text-align: center;
+        margin-block-end: var(--seed-space-6);
+      }
+
+      .gift-card__text-wrapper h1 {
+        font-family: var(--seed-font-display);
+        font-weight: 400;
+        text-transform: uppercase;
+        letter-spacing: 0.01em;
+        line-height: 1;
+        font-size: var(--seed-text-h2);
+        color: var(--seed-ink);
+        margin: 0;
+      }
+
+      /* The whole gift card sits on a white panel over the sage page. */
+      .gift-card__main {
+        max-width: 460px;
+        margin-inline: auto;
+        background: var(--seed-white);
+        border-radius: var(--seed-radius-band);
+        padding: var(--seed-space-7) var(--seed-space-6) var(--seed-space-8);
+        box-shadow: 0 24px 60px -28px rgb(23 32 19 / 0.28);
+      }
+
+      .gift-card__image-wrapper {
+        margin-block: 0 var(--seed-space-6);
+        background: var(--seed-off-white);
+        border-color: rgb(23 32 19 / 0.1);
+        border-radius: var(--seed-radius-card);
+      }
+
+      .gift-card__image-wrapper:has(.gift-card__image-generic) {
+        background: transparent;
+      }
+
+      .gift-card__price h2 {
+        font-family: var(--seed-font-display);
+        font-weight: 400;
+        font-size: clamp(48px, 13vw, 76px);
+        line-height: 1;
+        color: var(--seed-teal);
+        margin-block-end: var(--seed-space-4);
+      }
+
+      .gift-card__text-wrapper p {
+        font-family: var(--seed-font-body);
+        color: var(--seed-ink);
+        font-size: var(--seed-text-body);
+      }
+
+      /* Redemption code as a dashed "ticket" chip. */
+      .gift-card__code {
+        display: inline-block;
+        font-family: var(--seed-font-body);
+        font-weight: 600;
+        font-size: clamp(22px, 6vw, 30px);
+        letter-spacing: 0.12em;
+        color: var(--seed-ink);
+        background: var(--seed-off-white);
+        border: 2px dashed var(--seed-teal);
+        border-radius: var(--seed-radius-control);
+        padding: 12px 20px;
+        margin-block: var(--seed-space-3) 0;
+        user-select: all;
+      }
+
+      .gift-card__badge {
+        font-family: var(--seed-font-body);
+        border-radius: var(--seed-radius-pill);
+        border-color: rgb(23 32 19 / 0.15);
+      }
+
+      .gift-card__qr-code {
+        margin-block: var(--seed-space-6);
+      }
+
+      /* Frond pill buttons. */
+      .gift-card__buttons .button {
+        font-family: var(--seed-font-body);
+        font-weight: 600;
+        min-height: 48px;
+        padding-inline: var(--seed-space-5);
+        border-radius: var(--seed-radius-pill);
+        background: var(--seed-teal);
+        color: var(--seed-white);
+        border: 2px solid var(--seed-teal);
+      }
+
+      .gift-card__buttons .button.button-secondary {
+        background: transparent;
+        color: var(--seed-teal);
+      }
+
+      .gift-card__buttons .button:focus-visible {
+        outline: 3px solid var(--seed-focus);
+        outline-offset: 3px;
+      }
+    {% endstyle %}
   </head>
 
   <body class="gift-card">
