@@ -140,6 +140,16 @@
 </div>
 
 {% stylesheet %}
+  /* Win over Horizon's higher-specificity input[type=...] base rules so every
+     field keeps the shared .seed-field green border, not just the textarea. */
+  .seed-contact .seed-field {
+    border: 2px solid var(--seed-green);
+    background: var(--seed-white);
+    color: var(--seed-ink);
+  }
+  .seed-contact .seed-field:focus { border-color: var(--seed-teal); }
+  .seed-contact .seed-field[aria-invalid='true'] { border-color: var(--seed-error); }
+
   .seed-contact__grid {
     display: grid;
     grid-template-columns: 1fr;
