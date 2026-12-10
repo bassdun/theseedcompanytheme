@@ -1,0 +1,71 @@
+{% doc %}
+  Notify-me (back-in-stock) capture, shown by a buy box when a product is sold out.
+
+  Rendered in place of a live add-to-cart when the variant is unavailable. Uses a
+  native {% form 'customer' %} (the same proven path as the password-page
+  newsletter) to subscribe the email to the customer list and tag it
+  `back-in-stock` plus `notify-<handle>`. The merchant can then segment by that
+  tag and broadcast a "back in stock" email from Shopify Email / Flow when stock
+  returns. No app required.
+
+  @param {object} product - The sold-out product.
+  @param {string} [section_id] - Owning section id, for unique field ids.
+  @param {string} [heading] - Optional override for the prompt text.
+  @param {string} [note] - Optional override for the sub-note.
+  @param {string} [button] - Optional override for the button label.
+
+  @example
+  {%- unless can_add_to_cart -%}
+    {% render 'seed-notify-me', product: product, section_id: section.id %}
+  {%- endunless -%}
+{% enddoc %}
+
+{%- liquid
+  assign uid = section_id | default: product.id
+  assign heading = heading | default: 'Out of stock right now'
+  assign note = note | default: "We'll email you the moment it's back — just this packet, no spam."
+  assign button = button | default: "Email me when it's back"
+  assign ok = "You're on the list. We'll email you the moment it's back in stock."
+-%}
+
+<div class="seed-notify" data-seed-notify>
+  {%- form 'customer', id: 'SeedNotify-' | append: uid, class: 'seed-notify__form' -%}
+    <input type="hidden" name="contact[tags]" value="back-in-stock, notify-{{ product.handle }}">
+    {%- if form.posted_successfully? -%}
+      <p class="seed-notify__ok" role="status">{{ ok }}</p>
+    {%- else -%}
+      <p class="seed-notify__head">{{ heading }}</p>
+      <p class="seed-notify__note seed-small">{{ note }}</p>
+      {%- if form.errors -%}
+        <p class="seed-notify__err seed-field-error" role="alert">{{ form.errors | default_errors }}</p>
+      {%- endif -%}
+      <div class="seed-notify__row">
+        <label class="visually-hidden" for="SeedNotifyEmail-{{ uid }}">{{ button }}</label>
+        <input
+          type="email"
+          class="seed-field seed-notify__input"
+          id="SeedNotifyEmail-{{ uid }}"
+          name="contact[email]"
+          autocomplete="email"
+          placeholder="you@email.com"
+          required
+        >
+        <button type="submit" class="seed-btn seed-btn--primary seed-notify__submit">{{ button }}</button>
+      </div>
+    {%- endif -%}
+  {%- endform -%}
+</div>
+
+{% stylesheet %}
+  .seed-notify { margin-top: var(--seed-space-3, 12px); }
+  .seed-notify__head { margin: 0 0 2px; font-weight: var(--seed-weight-ui, 600); }
+  .seed-notify__note { margin: 0 0 10px; opacity: 0.8; }
+  .seed-notify__row { display: flex; gap: 8px; flex-wrap: wrap; align-items: stretch; }
+  .seed-notify__input { flex: 1 1 200px; min-width: 0; }
+  .seed-notify__submit { flex: 0 0 auto; white-space: nowrap; }
+  .seed-notify__ok { margin: 0; font-weight: var(--seed-weight-ui, 600); }
+  .seed-notify__err { margin: 0 0 8px; }
+  @media (max-width: 480px) {
+    .seed-notify__submit { flex: 1 1 100%; }
+  }
+{% endstylesheet %}
