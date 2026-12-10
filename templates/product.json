@@ -14,7 +14,7 @@
       "settings": {
         "unit_label": "one sealed packet",
         "region_prompt": "Choose your region to see when to sow this where you garden.",
-        "delivery_note": "Delivery from R59 at checkout. PayFast checkout.",
+        "delivery_note": "Courier delivery R100, free over R1 000. Secure checkout.",
         "color_scheme": "2",
         "padding_top": 56,
         "padding_bottom": 56
@@ -112,7 +112,7 @@
           "type": "column",
           "settings": {
             "heading": "Delivery",
-            "text": "<p>Parcel locker from R59, or delivery to your door. You see the exact rate at checkout before you pay.</p>"
+            "text": "<p>Flat R100 courier delivery anywhere in South Africa, free on orders over R1 000. You see the rate at checkout before you pay.</p>"
           }
         },
         "col_germination": {
