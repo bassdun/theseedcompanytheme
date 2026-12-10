@@ -4,8 +4,8 @@
       "type": "main-kit",
       "settings": {
         "season_label": "autumn sowing",
-        "delivery_note": "delivery from R59",
-        "trust_line": "Sealed Kirchhoffs packets · PayFast checkout · a real person on email",
+        "delivery_note": "courier delivery R100, free over R1 000",
+        "trust_line": "Sealed Kirchhoffs packets · Secure checkout · a real person on email",
         "color_scheme": "2",
         "padding_top": 56,
         "padding_bottom": 56
@@ -65,14 +65,14 @@
           "type": "column",
           "settings": {
             "heading": "Delivery",
-            "text": "<p>Parcel locker from R59, or delivery to your door. Delivery is charged on every order, kits included. You see the exact rate at checkout before you pay.</p>"
+            "text": "<p>Flat R100 courier delivery anywhere in South Africa, free on orders over R1 000. Delivery is charged on every order, kits included. You see the rate at checkout before you pay.</p>"
           }
         },
         "col_germination": {
           "type": "column",
           "settings": {
-            "heading": "Our fair germination promise",
-            "text": "<p>Seeds are living things, and not every seed comes up. If a packet fails after you followed the sowing guide, email us. A real person will reply. [PROMISE TERMS TO CONFIRM]</p>"
+            "heading": "About germination",
+            "text": "<p>Seeds are living things, and not every seed comes up. Germination depends on your soil, water, warmth and timing, so we can't guarantee every seed will sprout. Follow the sowing guide, and if you're stuck, email us — a real person will help.</p>"
           }
         }
       },

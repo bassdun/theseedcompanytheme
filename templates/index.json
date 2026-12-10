@@ -141,9 +141,9 @@
       "blocks": {
         "t1": { "type": "item", "settings": { "heading": "Sealed Kirchhoffs packets", "text": "Sent sealed, exactly as packed." } },
         "t2": { "type": "item", "settings": { "heading": "South African shop", "text": "Home-based and local. Prices in rand." } },
-        "t3": { "type": "item", "settings": { "heading": "PayFast checkout", "text": "Pay securely through PayFast." } },
-        "t4": { "type": "item", "settings": { "heading": "Locker delivery from R59", "text": "Or door delivery. Rates shown at checkout." } },
-        "t5": { "type": "item", "settings": { "heading": "Fair germination promise", "text": "Seeds are living things. If a packet lets you down, tell us." } },
+        "t3": { "type": "item", "settings": { "heading": "Secure checkout", "text": "Pay by card or instant EFT, securely." } },
+        "t4": { "type": "item", "settings": { "heading": "Courier nationwide", "text": "Flat R100, free over R1 000." } },
+        "t5": { "type": "item", "settings": { "heading": "Seeds are living things", "text": "Germination depends on weather and timing. Sow to the guide, and ask us if you get stuck." } },
         "t6": { "type": "item", "settings": { "heading": "A real person on email", "text": "Ask a question, get a reply from a person." } }
       },
       "block_order": ["t1", "t2", "t3", "t4", "t5", "t6"],
