@@ -71,8 +71,8 @@
         "col_germination": {
           "type": "column",
           "settings": {
-            "heading": "Our fair germination promise",
-            "text": "<p>Seeds are living things, and not every seed comes up. If a packet fails after you followed the sowing guide, email us. A real person will reply. [PROMISE TERMS TO CONFIRM]</p>"
+            "heading": "About germination",
+            "text": "<p>Seeds are living things, and not every seed comes up. Germination depends on your soil, water, warmth and timing, so we can't guarantee every seed will sprout. Follow the sowing guide, and if you're stuck, email us — a real person will help.</p>"
           }
         }
       },
