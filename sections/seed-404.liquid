@@ -1,0 +1,240 @@
+{% comment %}
+  Section contract — 404 / not-found (bespoke, The Seed Company).
+
+  Full-page Frond-style recovery screen for templates/404.json: an eyebrow + a
+  condensed display headline, friendly copy, a search field (native GET to
+  routes.search_url), deep-teal pill actions, category quick-links, and an
+  optional "Popular" row of region-aware seed-product-cards from a merchant-
+  chosen collection (falls back to all products). Self-contained — one instance,
+  no other sections required on the template.
+
+  @example templates/404.json — single section.
+{% endcomment %}
+
+{%- liquid
+  assign scheme = section.settings.color_scheme
+  assign heading = section.settings.heading | default: 'Nothing growing here'
+  assign eyebrow = section.settings.eyebrow | default: 'Error 404'
+  assign placeholder = section.settings.placeholder | default: 'Search seeds, kits and guides…'
+  assign quick_raw = section.settings.quick_links | default: 'vegetables,herbs,flowers,seed-starting'
+  assign quick_handles = quick_raw | split: ','
+
+  assign prow = section.settings.products_collection
+  if prow == blank
+    assign prow = collections.all
+  endif
+  assign prow_limit = section.settings.products_count
+  assign card_sizes = '(min-width: 990px) 20vw, (min-width: 750px) 30vw, 45vw'
+-%}
+
+<div
+  class="seed-section seed-404 seed-scheme-{{ scheme }}"
+  style="--seed-pad-top: {{ section.settings.padding_top }}px; --seed-pad-bottom: {{ section.settings.padding_bottom }}px;"
+>
+  <div class="seed-container seed-404__inner">
+    {%- if eyebrow != blank -%}
+      <p class="seed-404__eyebrow">{{ eyebrow | escape }}</p>
+    {%- endif -%}
+
+    <h1 class="seed-display seed-404__title">{{ heading | escape }}</h1>
+
+    {%- if section.settings.text != blank -%}
+      <div class="seed-404__text rte">{{ section.settings.text }}</div>
+    {%- endif -%}
+
+    {%- if section.settings.show_search -%}
+      <form class="seed-404__form" action="{{ routes.search_url }}" method="get" role="search">
+        <input type="hidden" name="type" value="product,article,page">
+        <input type="hidden" name="options[prefix]" value="last">
+        <label class="seed-404__label" for="seed-404-search">Search the shop</label>
+        <div class="seed-404__field">
+          <svg class="seed-404__icon" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>
+          </svg>
+          <input id="seed-404-search" class="seed-404__input" type="search" name="q" placeholder="{{ placeholder | escape }}" autocomplete="off" autocapitalize="off" autocorrect="off">
+          <button type="submit" class="seed-btn seed-btn--primary seed-404__submit">Search</button>
+        </div>
+      </form>
+    {%- endif -%}
+
+    <div class="seed-404__actions">
+      <a class="seed-btn seed-btn--primary" href="{{ routes.all_products_collection_url }}">Browse all seeds</a>
+      <a class="seed-btn seed-btn--secondary" href="{{ routes.root_url }}">Back home</a>
+    </div>
+
+    {%- capture quick_chips -%}
+      {%- for h in quick_handles -%}
+        {%- assign handle = h | strip -%}
+        {%- assign c = collections[handle] -%}
+        {%- if c != empty and c.products_count > 0 -%}
+          <a class="seed-chip" href="{{ c.url }}">{{ c.title | escape }}</a>
+        {%- endif -%}
+      {%- endfor -%}
+    {%- endcapture -%}
+    {%- if quick_chips != blank -%}
+      <div class="seed-404__quick">
+        <span class="seed-404__quick-label">Or jump to</span>
+        <div class="seed-404__quick-chips">{{ quick_chips }}</div>
+      </div>
+    {%- endif -%}
+  </div>
+
+  {%- if section.settings.show_products and prow.products.size > 0 -%}
+    <div class="seed-container seed-404__products">
+      {%- if section.settings.products_heading != blank -%}
+        <h2 class="seed-h3 seed-404__products-title">{{ section.settings.products_heading | escape }}</h2>
+      {%- endif -%}
+      <div class="seed-404__grid">
+        {%- assign shown = 0 -%}
+        {%- for product in prow.products -%}
+          {%- if shown >= prow_limit -%}{%- break -%}{%- endif -%}
+          {% render 'seed-product-card',
+            product: product,
+            region_aware: true,
+            region_filter: false,
+            sizes: card_sizes
+          %}
+          {%- assign shown = shown | plus: 1 -%}
+        {%- endfor -%}
+      </div>
+    </div>
+  {%- endif -%}
+</div>
+
+{% stylesheet %}
+  .seed-404__inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 16px;
+    max-width: 640px;
+  }
+  .seed-404__eyebrow {
+    margin: 0;
+    font-size: var(--seed-text-small);
+    font-weight: var(--seed-weight-ui);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--seed-fg-2);
+  }
+  .seed-404__title { margin: 0; text-wrap: balance; }
+  .seed-404__text { margin: 0; color: var(--seed-fg-2); }
+  .seed-404__text > :first-child { margin-top: 0; }
+  .seed-404__text > :last-child { margin-bottom: 0; }
+  .seed-scheme-4 .seed-404__text,
+  .seed-scheme-4 .seed-404__eyebrow { color: var(--seed-off-white); }
+
+  .seed-404__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+  }
+  .seed-404__form { width: 100%; max-width: 480px; margin-top: 8px; }
+  .seed-404__field {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--seed-white);
+    border: 1px solid var(--seed-border);
+    border-radius: var(--seed-radius-pill);
+    padding: 6px 6px 6px 16px;
+    min-width: 0;
+  }
+  .seed-404__icon { flex: none; color: var(--seed-ink); opacity: 0.55; }
+  .seed-404__input {
+    flex: 1 1 auto;
+    min-width: 0;
+    font: inherit;
+    color: var(--seed-ink);
+    background: transparent;
+    border: 0;
+    padding: 8px 0;
+    min-height: 40px;
+    text-align: left;
+  }
+  .seed-404__input::placeholder { color: var(--seed-ink); opacity: 0.55; }
+  .seed-404__input:focus { outline: none; }
+  .seed-404__submit { flex: none; }
+
+  .seed-404__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 4px;
+  }
+
+  .seed-404__quick {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px 12px;
+    margin-top: 8px;
+  }
+  .seed-404__quick-label {
+    font-size: var(--seed-text-small);
+    font-weight: var(--seed-weight-ui);
+    color: var(--seed-fg-2);
+  }
+  .seed-scheme-4 .seed-404__quick-label { color: var(--seed-off-white); }
+  .seed-404__quick-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+
+  .seed-404__products { margin-top: 56px; }
+  .seed-404__products-title { margin: 0 0 20px; text-align: center; }
+  .seed-404__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr));
+    gap: 28px 24px;
+  }
+
+  @media (max-width: 749.98px) {
+    .seed-404__field { flex-wrap: wrap; border-radius: var(--seed-radius-card); }
+    .seed-404__submit { flex: 1 0 100%; }
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "404 page",
+  "tag": "section",
+  "settings": [
+    { "type": "text", "id": "eyebrow", "label": "Eyebrow", "default": "Error 404" },
+    { "type": "text", "id": "heading", "label": "Heading", "default": "Nothing growing here" },
+    { "type": "richtext", "id": "text", "label": "Body text", "default": "<p>That page has moved or never took root — but there's plenty still in season. Search for what you were after, or pick up a trail below.</p>" },
+    { "type": "checkbox", "id": "show_search", "label": "Show search field", "default": true },
+    { "type": "text", "id": "placeholder", "label": "Search placeholder", "default": "Search seeds, kits and guides…" },
+    { "type": "text", "id": "quick_links", "label": "Quick-link collection handles", "default": "vegetables,herbs,flowers,seed-starting", "info": "Comma-separated collection handles shown as chips. A handle with no products is skipped." },
+    { "type": "header", "content": "Popular row" },
+    { "type": "checkbox", "id": "show_products", "label": "Show popular products", "default": true },
+    { "type": "text", "id": "products_heading", "label": "Row heading", "default": "Popular right now" },
+    { "type": "collection", "id": "products_collection", "label": "Collection", "info": "Defaults to all products when left blank." },
+    { "type": "range", "id": "products_count", "label": "Number of products", "min": 2, "max": 8, "step": 1, "default": 4 },
+    { "type": "header", "content": "Appearance" },
+    {
+      "type": "select",
+      "id": "color_scheme",
+      "label": "Colour scheme",
+      "options": [
+        { "value": "1", "label": "Off-white" },
+        { "value": "2", "label": "White" },
+        { "value": "3", "label": "Sage tint" },
+        { "value": "4", "label": "Deep teal" }
+      ],
+      "default": "3"
+    },
+    { "type": "range", "id": "padding_top", "label": "Padding top", "min": 0, "max": 200, "step": 4, "unit": "px", "default": 96 },
+    { "type": "range", "id": "padding_bottom", "label": "Padding bottom", "min": 0, "max": 200, "step": 4, "unit": "px", "default": 96 }
+  ],
+  "presets": [
+    { "name": "404 page" }
+  ]
+}
+{% endschema %}

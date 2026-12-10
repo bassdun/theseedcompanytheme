@@ -1,0 +1,249 @@
+{% comment %}
+  Section contract — Search results (bespoke, The Seed Company).
+
+  Renders `search.results` Frond-style: a status + sort bar, region-aware
+  seed-product-cards for product hits, a compact list for article/page hits,
+  Shopify pagination, and distinct no-query / no-results states. Sort is a
+  native ?sort_by= form (server round-trip) that preserves the query; region
+  badges come from assets/region.js via the card (badge-only, never hiding).
+  One instance in templates/search.json, below seed-search-header.liquid.
+
+  @example templates/search.json — second section, white scheme.
+{% endcomment %}
+
+{%- liquid
+  assign scheme = section.settings.color_scheme
+  assign ppp = section.settings.results_per_page
+  assign card_sizes = '(min-width: 990px) 20vw, (min-width: 750px) 30vw, 45vw'
+  assign active_sort = search.sort_by | default: search.default_sort_by
+-%}
+
+<div
+  class="seed-section seed-search seed-scheme-{{ scheme }}"
+  style="--seed-pad-top: {{ section.settings.padding_top }}px; --seed-pad-bottom: {{ section.settings.padding_bottom }}px;"
+>
+  <div class="seed-container">
+    {%- if search.performed -%}
+      {%- paginate search.results by ppp -%}
+        {%- assign products = search.results | where: 'object_type', 'product' -%}
+        {%- assign articles = search.results | where: 'object_type', 'article' -%}
+        {%- assign pages = search.results | where: 'object_type', 'page' -%}
+        {%- assign secondary = articles | concat: pages -%}
+
+        <div class="seed-search__bar">
+          <p class="seed-search__status" role="status">
+            {%- if search.results_count > 0 -%}
+              {{ search.results_count }} result{% unless search.results_count == 1 %}s{% endunless %} for <span class="seed-search__term">&ldquo;{{ search.terms | escape }}&rdquo;</span>
+            {%- else -%}
+              No results for <span class="seed-search__term">&ldquo;{{ search.terms | escape }}&rdquo;</span>
+            {%- endif -%}
+          </p>
+
+          {%- if section.settings.show_sort and products.size > 0 and search.sort_options.size > 0 -%}
+            <form class="seed-search__sort" method="get">
+              <input type="hidden" name="q" value="{{ search.terms | escape }}">
+              <input type="hidden" name="type" value="product,article,page">
+              <label for="seed-sort-{{ section.id }}">Sort</label>
+              <select id="seed-sort-{{ section.id }}" name="sort_by" data-seed-sort>
+                {%- for opt in search.sort_options -%}
+                  <option value="{{ opt.value }}"{% if opt.value == active_sort %} selected{% endif %}>{{ opt.name | escape }}</option>
+                {%- endfor -%}
+              </select>
+              <noscript><button type="submit" class="seed-btn seed-btn--secondary">Sort</button></noscript>
+            </form>
+          {%- endif -%}
+        </div>
+
+        {%- if search.results_count > 0 -%}
+          {%- if products.size > 0 -%}
+            <div class="seed-search__grid">
+              {%- for product in products -%}
+                {% render 'seed-product-card',
+                  product: product,
+                  region_aware: true,
+                  region_filter: false,
+                  sizes: card_sizes
+                %}
+              {%- endfor -%}
+            </div>
+          {%- endif -%}
+
+          {%- if secondary.size > 0 -%}
+            <div class="seed-search__more">
+              <h2 class="seed-h3 seed-search__more-title">Guides &amp; pages</h2>
+              <ul class="seed-search__list" role="list">
+                {%- for item in secondary -%}
+                  <li class="seed-search__list-item">
+                    <a class="seed-search__list-link" href="{{ item.url }}">
+                      <span class="seed-search__list-kind">{% if item.object_type == 'article' %}Guide{% else %}Page{% endif %}</span>
+                      <span class="seed-search__list-title">{{ item.title | escape }}</span>
+                      {%- if item.object_type == 'article' and item.excerpt_or_content != blank -%}
+                        <span class="seed-search__list-excerpt">{{ item.excerpt_or_content | strip_html | truncatewords: 24 }}</span>
+                      {%- endif -%}
+                    </a>
+                  </li>
+                {%- endfor -%}
+              </ul>
+            </div>
+          {%- endif -%}
+
+          {%- if paginate.pages > 1 -%}
+            <nav class="seed-search__pagination" aria-label="Pagination">
+              {{ paginate | default_pagination }}
+            </nav>
+          {%- endif -%}
+        {%- else -%}
+          <div class="seed-search__empty">
+            <svg aria-hidden="true" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 21V11"/><path d="M12 13c0-4 3-6 7-6 0 4-3 6-7 6z"/><path d="M12 16c0-3-2-5-6-5 0 3 2 5 6 5z"/><path d="M6 21h12"/>
+            </svg>
+            <h2 class="seed-h3">Nothing came up for that</h2>
+            <p>Check the spelling, try a simpler word, or browse everything we grow.</p>
+            <a class="seed-btn seed-btn--secondary" href="{{ routes.all_products_collection_url }}">Browse all seeds</a>
+          </div>
+        {%- endif -%}
+      {%- endpaginate -%}
+    {%- else -%}
+      <div class="seed-search__empty seed-search__empty--prompt">
+        <svg aria-hidden="true" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 21V11"/><path d="M12 13c0-4 3-6 7-6 0 4-3 6-7 6z"/><path d="M12 16c0-3-2-5-6-5 0 3 2 5 6 5z"/><path d="M6 21h12"/>
+        </svg>
+        <h2 class="seed-h3">What are you hoping to grow?</h2>
+        <p>Search by plant, type or kit — or pick a category above to start browsing.</p>
+      </div>
+    {%- endif -%}
+  </div>
+</div>
+
+<script>
+  (function () {
+    var sel = document.getElementById('seed-sort-{{ section.id }}');
+    if (sel) sel.addEventListener('change', function () {
+      if (sel.form) sel.form.submit();
+    });
+  })();
+</script>
+
+{% stylesheet %}
+  .seed-search__bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 24px;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 24px;
+  }
+  .seed-search__status { margin: 0; font-weight: var(--seed-weight-ui); }
+  .seed-search__term { white-space: nowrap; }
+
+  .seed-search__sort { display: inline-flex; align-items: center; gap: 8px; }
+  .seed-search__sort label {
+    font-size: var(--seed-text-small);
+    font-weight: var(--seed-weight-ui);
+  }
+  .seed-search__sort select {
+    font: inherit;
+    font-size: var(--seed-text-small);
+    color: var(--seed-ink);
+    background: var(--seed-white);
+    border: 1px solid var(--seed-border);
+    border-radius: var(--seed-radius-pill);
+    padding: 8px 14px;
+    min-height: 40px;
+    cursor: pointer;
+  }
+
+  .seed-search__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr));
+    gap: 28px 24px;
+  }
+
+  .seed-search__more { margin-top: 48px; }
+  .seed-search__more-title { margin: 0 0 16px; }
+  .seed-search__list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .seed-search__list-link {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: baseline;
+    gap: 4px 14px;
+    padding: 16px 0;
+    border-top: 1px solid var(--seed-border);
+    text-decoration: none;
+    color: inherit;
+  }
+  .seed-search__list-item:last-child .seed-search__list-link { border-bottom: 1px solid var(--seed-border); }
+  .seed-search__list-link:hover .seed-search__list-title { text-decoration: underline; text-underline-offset: 3px; }
+  .seed-search__list-kind {
+    font-size: var(--seed-text-small);
+    font-weight: var(--seed-weight-ui);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--seed-fg-2);
+  }
+  .seed-search__list-title { font-weight: var(--seed-weight-ui); }
+  .seed-search__list-excerpt {
+    grid-column: 2;
+    font-size: var(--seed-text-small);
+    color: var(--seed-fg-2);
+  }
+
+  .seed-search__pagination { display: flex; justify-content: center; margin-top: 40px; }
+
+  .seed-search__empty {
+    border: 2px dashed var(--seed-fg-2);
+    border-radius: var(--seed-radius-card);
+    padding: 56px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    align-items: center;
+    text-align: center;
+    color: var(--seed-fg-2);
+  }
+  .seed-search__empty h2,
+  .seed-search__empty p { margin: 0; max-width: 440px; }
+  .seed-search__empty svg { color: var(--seed-accent); }
+  .seed-search__empty--prompt { border-style: solid; border-color: var(--seed-border); }
+
+  @media (max-width: 749.98px) {
+    .seed-search__list-link { grid-template-columns: 1fr; }
+    .seed-search__list-excerpt { grid-column: 1; }
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "Search results",
+  "tag": "section",
+  "settings": [
+    { "type": "range", "id": "results_per_page", "label": "Results per page", "min": 8, "max": 48, "step": 4, "default": 24 },
+    { "type": "checkbox", "id": "show_sort", "label": "Show sort control", "default": true },
+    { "type": "header", "content": "Appearance" },
+    {
+      "type": "select",
+      "id": "color_scheme",
+      "label": "Colour scheme",
+      "options": [
+        { "value": "1", "label": "Off-white" },
+        { "value": "2", "label": "White" },
+        { "value": "3", "label": "Sage tint" },
+        { "value": "4", "label": "Deep teal" }
+      ],
+      "default": "2"
+    },
+    { "type": "range", "id": "padding_top", "label": "Padding top", "min": 0, "max": 160, "step": 4, "unit": "px", "default": 48 },
+    { "type": "range", "id": "padding_bottom", "label": "Padding bottom", "min": 0, "max": 160, "step": 4, "unit": "px", "default": 80 }
+  ],
+  "presets": [
+    { "name": "Search results" }
+  ]
+}
+{% endschema %}

@@ -12,6 +12,12 @@
 
 {%- liquid
   assign scheme = section.settings.color_scheme
+  assign the_title = section.settings.title
+  assign the_crumb = section.settings.breadcrumb_label | default: section.settings.title
+  if section.settings.use_page_title and page != blank
+    assign the_title = page.title
+    assign the_crumb = page.title
+  endif
 -%}
 
 <div
@@ -32,7 +38,7 @@
               {%- endif -%}
             </li>
           {%- endif -%}
-          <li aria-current="page">{{ section.settings.breadcrumb_label | default: section.settings.title | escape }}</li>
+          <li aria-current="page">{{ the_crumb | escape }}</li>
         </ol>
       </nav>
     {%- endif -%}
@@ -41,8 +47,8 @@
       <span class="seed-eyebrow seed-page-header__eyebrow">{{ section.settings.eyebrow | escape }}</span>
     {%- endif -%}
 
-    {%- if section.settings.title != blank -%}
-      <h1 class="seed-display seed-page-header__title">{{ section.settings.title | escape }}</h1>
+    {%- if the_title != blank -%}
+      <h1 class="seed-display seed-page-header__title">{{ the_title | escape }}</h1>
     {%- endif -%}
 
     {%- if section.settings.intro != blank -%}
@@ -88,6 +94,7 @@
   "settings": [
     { "type": "text", "id": "eyebrow", "label": "Eyebrow" },
     { "type": "text", "id": "title", "label": "Title", "default": "Shop" },
+    { "type": "checkbox", "id": "use_page_title", "label": "Use the page's own title", "info": "On a page template, shows the current page's title (and breadcrumb) instead of the Title above.", "default": false },
     { "type": "richtext", "id": "intro", "label": "Intro", "default": "<p>Every range in one place — vegetables, herbs, flowers and ready-made kits.</p>" },
     { "type": "header", "content": "Breadcrumb" },
     { "type": "checkbox", "id": "show_breadcrumb", "label": "Show breadcrumb", "default": true },

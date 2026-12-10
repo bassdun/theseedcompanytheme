@@ -1,10 +1,13 @@
 {% comment %}
   Section contract — Product row (bespoke, The Seed Company).
 
-  A single-collection row of product cards, optionally region-aware. When
-  "hide when empty" is on and the collection is empty (or unset), the section
-  renders nothing — no heading, no gap — so it is safe to keep on the page for
-  a range that is not confirmed yet ("Grow kit extras").
+  A row of product cards, optionally region-aware. Source is a fixed collection,
+  this product's own category collection ("category" — other seeds in the same
+  vegetables/herbs/flowers etc. collection), or the kit cross-link metafields
+  (kit_contents / in_kits). The current product is always skipped, so "category"
+  is safe as a related row on the product page. When "hide when empty" is on and
+  there are no items, the section renders nothing — no heading, no gap — so it is
+  safe to keep on the page for a range that is not confirmed yet.
 
   @example
   index.json, after the category tiles. Pick a collection; leave hide-when-empty on.
@@ -23,6 +26,18 @@
     else
       assign items = product.metafields.sow.kit_contents.value
     endif
+  elsif source == 'category'
+    # Other products in this product's own category collection.
+    if product == blank and request.visual_preview_mode
+      assign product = collections.all.products.first
+    endif
+    assign cat_handles = 'vegetables,herbs,flowers,lawn-seed,pet-grass,seed-starting' | split: ','
+    for c in product.collections
+      if cat_handles contains c.handle
+        assign items = c.products
+        break
+      endif
+    endfor
   else
     assign col = collections[section.settings.collection]
     if col != blank
@@ -59,12 +74,17 @@
         <p class="seed-small">Products will appear here soon.</p>
       {%- else -%}
         <div class="seed-prow__grid">
-          {%- for row_product in items limit: section.settings.limit -%}
+          {%- assign shown = 0 -%}
+          {%- for row_product in items -%}
+            {%- if product != blank and row_product.id == product.id -%}{%- continue -%}{%- endif -%}
+            {%- if shown >= section.settings.limit -%}{%- break -%}{%- endif -%}
             {% render 'seed-product-card',
               product: row_product,
               region_aware: section.settings.region_aware,
+              region_filter: false,
               sizes: '(min-width: 990px) 22vw, (min-width: 750px) 30vw, 45vw'
             %}
+            {%- assign shown = shown | plus: 1 -%}
           {%- endfor -%}
         </div>
       {%- endif -%}
@@ -105,6 +125,7 @@
       "label": "Source",
       "options": [
         { "value": "collection", "label": "A collection" },
+        { "value": "category", "label": "Same category as this product" },
         { "value": "kit_contents", "label": "This kit's packets (sow.kit_contents)" },
         { "value": "in_kits", "label": "Kits that include this packet (sow.in_kits)" }
       ],

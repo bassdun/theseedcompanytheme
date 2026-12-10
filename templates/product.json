@@ -1,3 +1,12 @@
+/*
+ * ------------------------------------------------------------
+ * IMPORTANT: The contents of this file are auto-generated.
+ *
+ * This file may be updated by the Shopify admin theme editor
+ * or related systems. Please exercise caution as any changes
+ * made to this file may be overwritten.
+ * ------------------------------------------------------------
+ */
 {
   "sections": {
     "main": {
@@ -126,8 +135,8 @@
       "type": "product-row",
       "settings": {
         "heading": "More to sow this month",
-        "text": "<p>Seeds to sow around the same time. Set your region to see what is in season.</p>",
-        "source": "collection",
+        "text": "<p>More seeds from the same range. Set your region and the ones in season now are badged.</p>",
+        "source": "category",
         "region_aware": true,
         "limit": 4,
         "hide_when_empty": true,
