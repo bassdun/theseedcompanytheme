@@ -3,9 +3,10 @@
 
   The kit product hero: an image gallery beside a buy box. The buy box reuses
   Horizon's product-form-component (AJAX add, cart drawer, quantity rules) with
-  Horizon's quantity-selector / add-to-cart-button snippets and the native
-  payment_button, so variant id, availability, quantity rules, accelerated
-  checkout and checkout submit semantics stay Horizon's. Around that it adds a
+  Horizon's quantity-selector / add-to-cart-button snippets, so variant id,
+  availability, quantity rules and checkout submit semantics stay Horizon's. The
+  dynamic (Buy it now) checkout button is intentionally omitted; a sold-out kit
+  shows the shared seed-notify-me back-in-stock capture. Around that it adds a
   region pill (sow.region), an at-a-glance meta line (sow.packet_count +
   delivery note), an optional gift note that rides along as the "Gift note"
   line item property, a trust line, and a mobile sticky add-to-cart bar.
@@ -152,18 +153,13 @@
               data_testid: 'kit-add-to-cart'
             %}
 
-            {%- if variant != blank -%}
-              <div
-                class="seed-mainkit__accelerated"
-                ref="acceleratedCheckoutButtonContainer"
-                {% unless can_add_to_cart %}hidden{% endunless %}
-              >
-                {{ form | payment_button }}
-              </div>
-            {%- endif -%}
           </div>
         {%- endform -%}
       </product-form-component>
+
+      {%- unless can_add_to_cart -%}
+        {% render 'seed-notify-me', product: product, section_id: section.id %}
+      {%- endunless -%}
 
       {%- if section.settings.trust_line != blank -%}
         <p class="seed-small seed-mainkit__trust">
@@ -256,7 +252,6 @@
   .seed-mainkit__error { color: var(--seed-error); display: flex; align-items: center; gap: 6px; }
   .seed-mainkit__error.hidden { display: none; }
   .seed-mainkit__error .svg-wrapper { display: inline-flex; }
-  .seed-mainkit__accelerated[hidden] { display: none; }
 
   .seed-mainkit__trust {
     display: flex;

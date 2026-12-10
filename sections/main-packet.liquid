@@ -3,9 +3,11 @@
 
   The seed-packet product hero and the default product template's first section:
   an image gallery beside a buy box. Like main-kit it reuses Horizon's
-  product-form-component with the quantity-selector / add-to-cart-button snippets
-  and the native payment_button, so variant id, availability, quantity rules,
-  accelerated checkout and checkout submit semantics stay Horizon's.
+  product-form-component with the quantity-selector / add-to-cart-button snippets,
+  so variant id, availability, quantity rules and checkout submit semantics stay
+  Horizon's. The dynamic (Buy it now) checkout button is intentionally omitted;
+  when a variant is sold out the buy box shows the shared seed-notify-me
+  back-in-stock capture in place of a live add-to-cart.
 
   Packet-specific: a category + vendor eyebrow (sow.category · vendor), a variety
   sub-line (sow.variety), and the signature region reminder — "Showing sowing
@@ -158,18 +160,13 @@
               %}
             </div>
 
-            {%- if variant != blank -%}
-              <div
-                class="seed-mainpacket__accelerated"
-                ref="acceleratedCheckoutButtonContainer"
-                {% unless can_add_to_cart %}hidden{% endunless %}
-              >
-                {{ form | payment_button }}
-              </div>
-            {%- endif -%}
           </div>
         {%- endform -%}
       </product-form-component>
+
+      {%- unless can_add_to_cart -%}
+        {% render 'seed-notify-me', product: product, section_id: section.id %}
+      {%- endunless -%}
 
       {%- if section.settings.delivery_note != blank -%}
         <p class="seed-small seed-mainpacket__delivery">{{ section.settings.delivery_note | escape }}</p>
@@ -267,7 +264,6 @@
   .seed-mainpacket__error { color: var(--seed-error); display: flex; align-items: center; gap: 6px; }
   .seed-mainpacket__error.hidden { display: none; }
   .seed-mainpacket__error .svg-wrapper { display: inline-flex; }
-  .seed-mainpacket__accelerated[hidden] { display: none; }
 
   .seed-mainpacket__delivery { color: var(--seed-fg-2); margin-block-start: 4px; }
 
