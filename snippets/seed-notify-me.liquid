@@ -26,10 +26,11 @@
   assign note = note | default: "We'll email you the moment it's back — just this packet, no spam."
   assign button = button | default: "Email me when it's back"
   assign ok = "You're on the list. We'll email you the moment it's back in stock."
+  assign form_id = 'SeedNotify-' | append: uid
 -%}
 
 <div class="seed-notify" data-seed-notify>
-  {%- form 'customer', id: 'SeedNotify-' | append: uid, class: 'seed-notify__form' -%}
+  {%- form 'customer', id: form_id, class: 'seed-notify__form' -%}
     <input type="hidden" name="contact[tags]" value="back-in-stock, notify-{{ product.handle }}">
     {%- if form.posted_successfully? -%}
       <p class="seed-notify__ok" role="status">{{ ok }}</p>
