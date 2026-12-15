@@ -1,0 +1,54 @@
+{
+  "sections": {
+    "waitlist": {
+      "type": "seed-waitlist",
+      "blocks": {
+        "perk_planner": {
+          "type": "perk",
+          "settings": { "title": "Free autumn planner.", "text": "What to sow and when, written for your region." }
+        },
+        "perk_early": {
+          "type": "perk",
+          "settings": { "title": "Early access on 25 January.", "text": "Shop a week before the public launch on 1 February." }
+        },
+        "perk_bonus": {
+          "type": "perk",
+          "settings": { "title": "A free bonus packet", "text": "with every kit ordered 25 to 31 January." }
+        }
+      },
+      "block_order": ["perk_planner", "perk_early", "perk_bonus"],
+      "settings": {
+        "eyebrow": "Free autumn sowing planner",
+        "heading": "What should you sow this month where you live?",
+        "text": "<p>Get our free autumn sowing planner for your region, plus early access when our seed kits launch on 25 January.</p>",
+        "form_heading": "Join the waitlist",
+        "show_intent": true,
+        "button_label": "Send me the planner",
+        "base_tags": "newsletter, opening-soon, waitlist",
+        "success_heading": "You're on the list",
+        "color_scheme": "4",
+        "padding_top": 72,
+        "padding_bottom": 80
+      }
+    },
+    "kits": {
+      "type": "kit-grid",
+      "blocks": {
+        "kit_wc": { "type": "kit", "settings": { "product": "western-cape-autumn-seed-kit" } },
+        "kit_hv": { "type": "kit", "settings": { "product": "highveld-autumn-winter-seed-kit" } },
+        "kit_kzn": { "type": "kit", "settings": { "product": "kzn-coast-lowveld-seed-kit" } },
+        "kit_ch": { "type": "kit", "settings": { "product": "container-herb-seed-kit" } }
+      },
+      "block_order": ["kit_wc", "kit_hv", "kit_kzn", "kit_ch"],
+      "settings": {
+        "heading": "Four kits, one for every corner of SA",
+        "intro": "<p>Ten sealed Kirchhoffs packets per kit, chosen for where you garden and when to sow. Kits are R279 to R299; single packets are also available.</p>",
+        "mode": "compare",
+        "color_scheme": "1",
+        "padding_top": 72,
+        "padding_bottom": 72
+      }
+    }
+  },
+  "order": ["waitlist", "kits"]
+}

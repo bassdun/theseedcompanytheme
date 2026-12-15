@@ -1,0 +1,397 @@
+{% comment %}
+  Section contract — Waitlist hero (bespoke, The Seed Company).
+
+  Landing page for paid ads (Meta). Offer copy on the left, sign-up card on the
+  right. Uses Shopify's {% form 'customer' %} so sign-ups land as subscribed
+  customers, and the Meta Lead custom pixel (form_submitted on /contact with
+  contact[email] + contact[tags] matching newsletter|opening-soon|waitlist)
+  keeps firing.
+
+  Tags written on submit (comma separated):
+    newsletter, opening-soon, waitlist   (base, merchant-editable)
+    region-<handle>                      (required select, also saved site-wide)
+    intent-<kit|packets|planner>         (optional "what would you buy first")
+    src-<utm_source>                     (from the landing URL, if present)
+
+  "Perk" blocks list the offer bullets. An optional secondary button (e.g.
+  "Or pre-order now") lets the same page work once the shop is open.
+
+  @example
+  templates/page.waitlist.json, first section. Assign the "waitlist" template
+  to a page with the handle "waitlist".
+{% endcomment %}
+
+{%- assign scheme = section.settings.color_scheme -%}
+
+<div
+  class="seed-section seed-waitlist seed-scheme-{{ scheme }}"
+  style="--seed-pad-top: {{ section.settings.padding_top }}px; --seed-pad-bottom: {{ section.settings.padding_bottom }}px;"
+>
+  <div class="seed-container seed-waitlist__inner">
+    <div class="seed-waitlist__copy seed-waitlist__head">
+      {%- if section.settings.eyebrow != blank -%}
+        <p class="seed-eyebrow seed-waitlist__eyebrow">{{ section.settings.eyebrow | escape }}</p>
+      {%- endif -%}
+      {%- if section.settings.heading != blank -%}
+        <h1 class="seed-display seed-waitlist__heading">{{ section.settings.heading | escape }}</h1>
+      {%- endif -%}
+      {%- if section.settings.text != blank -%}
+        <div class="seed-waitlist__lede">{{ section.settings.text }}</div>
+      {%- endif -%}
+
+    </div>
+
+    <div class="seed-waitlist__card" id="join">
+      {%- form 'customer', class: 'seed-waitlist__form', data-seed-waitlist: '' -%}
+        {%- if form.posted_successfully? -%}
+          <div class="seed-waitlist__done" role="status">
+            <h2 class="seed-h3">{{ section.settings.success_heading | escape }}</h2>
+            {%- if section.settings.success_text != blank -%}
+              <div class="seed-waitlist__done-text">{{ section.settings.success_text }}</div>
+            {%- endif -%}
+            {%- if section.settings.success_link_label != blank and section.settings.success_link != blank -%}
+              <a class="seed-btn seed-btn--primary" href="{{ section.settings.success_link }}">
+                {{- section.settings.success_link_label | escape -}}
+              </a>
+            {%- endif -%}
+          </div>
+        {%- else -%}
+          {%- if section.settings.form_heading != blank -%}
+            <h2 class="seed-h3">{{ section.settings.form_heading | escape }}</h2>
+          {%- endif -%}
+
+          <input
+            type="hidden"
+            name="contact[tags]"
+            value="{{ section.settings.base_tags | escape }}"
+            data-seed-waitlist-tags
+            data-base="{{ section.settings.base_tags | escape }}"
+          >
+
+          {%- if form.errors -%}
+            <p class="seed-waitlist__error" role="alert">{{ form.errors | default_errors }}</p>
+          {%- endif -%}
+
+          <div class="seed-field-group">
+            <label class="seed-field-label" for="wl-name-{{ section.id }}">First name <span class="seed-waitlist__opt">(optional)</span></label>
+            <input class="seed-field" id="wl-name-{{ section.id }}" type="text" name="contact[first_name]" autocomplete="given-name">
+          </div>
+
+          <div class="seed-field-group">
+            <label class="seed-field-label" for="wl-email-{{ section.id }}">Email address</label>
+            <input
+              class="seed-field"
+              id="wl-email-{{ section.id }}"
+              type="email"
+              name="contact[email]"
+              autocomplete="email"
+              placeholder="you@example.co.za"
+              required
+            >
+          </div>
+
+          <div class="seed-field-group">
+            <label class="seed-field-label" for="wl-region-{{ section.id }}">Where do you garden?</label>
+            <select class="seed-field" id="wl-region-{{ section.id }}" data-seed-region-select data-seed-waitlist-region required>
+              <option value="">Pick your region</option>
+              <option value="western-cape">Western Cape</option>
+              <option value="highveld">Highveld</option>
+              <option value="kzn-coast-lowveld">KZN Coast &amp; Lowveld</option>
+              <option value="container-balcony">Containers &amp; balcony</option>
+            </select>
+          </div>
+
+          {%- if section.settings.show_intent -%}
+            <div class="seed-field-group">
+              <label class="seed-field-label" for="wl-intent-{{ section.id }}">What would you buy first? <span class="seed-waitlist__opt">(optional)</span></label>
+              <select class="seed-field" id="wl-intent-{{ section.id }}" data-seed-waitlist-intent>
+                <option value="">Not sure yet</option>
+                <option value="kit">A regional kit</option>
+                <option value="packets">Single seed packets</option>
+                <option value="planner">Just the planner for now</option>
+              </select>
+            </div>
+          {%- endif -%}
+
+          <label class="seed-waitlist__consent">
+            <input type="checkbox" required>
+            <span>{{ section.settings.consent_text | escape }}</span>
+          </label>
+
+          <button type="submit" class="seed-btn seed-btn--primary seed-waitlist__submit">
+            {{- section.settings.button_label | escape -}}
+          </button>
+
+          {%- if section.settings.small_print != blank -%}
+            <div class="seed-small seed-waitlist__small">{{ section.settings.small_print }}</div>
+          {%- endif -%}
+        {%- endif -%}
+      {%- endform -%}
+    </div>
+
+    <div class="seed-waitlist__copy seed-waitlist__more">
+      {%- if section.blocks.size > 0 -%}
+        <ul class="seed-waitlist__perks" role="list">
+          {%- for block in section.blocks -%}
+            <li class="seed-waitlist__perk" {{ block.shopify_attributes }}>
+              <span class="seed-waitlist__tick svg-wrapper" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+              </span>
+              <span>
+                {%- if block.settings.title != blank -%}<strong>{{ block.settings.title | escape }}</strong>{%- endif -%}
+                {%- if block.settings.text != blank %} {{ block.settings.text | escape }}{%- endif -%}
+              </span>
+            </li>
+          {%- endfor -%}
+        </ul>
+      {%- endif -%}
+
+      {%- if section.settings.secondary_label != blank and section.settings.secondary_link != blank -%}
+        <p class="seed-waitlist__secondary">
+          <a class="seed-btn seed-btn--secondary" href="{{ section.settings.secondary_link }}">
+            {{- section.settings.secondary_label | escape -}}
+          </a>
+        </p>
+      {%- endif -%}
+    </div>
+
+  </div>
+</div>
+
+<script>
+  (() => {
+    const forms = document.querySelectorAll('form[data-seed-waitlist]');
+    if (!forms.length) return;
+
+    const clean = (v) => String(v || '').toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
+
+    // Remember the ad source for this visit, so it survives a page reload.
+    let src = '';
+    try {
+      const params = new URLSearchParams(location.search);
+      src = clean(params.get('utm_source'));
+      if (src) sessionStorage.setItem('seed_wl_src', src);
+      else src = sessionStorage.getItem('seed_wl_src') || '';
+    } catch (e) {}
+
+    let saved = '';
+    try { saved = localStorage.getItem('sow_region') || ''; } catch (e) {}
+
+    forms.forEach((form) => {
+      const tags = form.querySelector('[data-seed-waitlist-tags]');
+      const region = form.querySelector('[data-seed-waitlist-region]');
+      const intent = form.querySelector('[data-seed-waitlist-intent]');
+      if (!tags) return;
+
+      if (region && saved && region.querySelector('option[value="' + saved + '"]')) region.value = saved;
+
+      const build = () => {
+        const parts = [tags.getAttribute('data-base') || ''];
+        if (region && region.value) parts.push('region-' + clean(region.value));
+        if (intent && intent.value) parts.push('intent-' + clean(intent.value));
+        if (src) parts.push('src-' + src);
+        tags.value = parts.filter(Boolean).join(', ');
+      };
+
+      build();
+      form.addEventListener('change', build);
+      form.addEventListener('submit', build);
+    });
+  })();
+</script>
+
+{% stylesheet %}
+  .seed-waitlist__inner {
+    display: grid;
+    gap: 32px 64px;
+  }
+  .seed-waitlist__copy {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    min-width: 0;
+  }
+  .seed-waitlist__copy > * { margin: 0; }
+  .seed-waitlist__eyebrow { color: var(--seed-accent); }
+  .seed-waitlist__heading { max-width: 16ch; }
+  .seed-waitlist__lede { color: var(--seed-fg-2); max-width: 46ch; font-size: 19px; }
+  .seed-waitlist__lede > * { margin: 0; }
+  .seed-waitlist__lede > * + * { margin-block-start: 12px; }
+
+  .seed-waitlist__perks {
+    list-style: none;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .seed-waitlist__perk {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+  }
+  .seed-waitlist__tick {
+    display: inline-flex;
+    flex: none;
+    color: var(--seed-accent);
+    margin-block-start: 2px;
+  }
+
+  .seed-waitlist__card {
+    background: var(--seed-white);
+    color: var(--seed-ink);
+    border-radius: var(--seed-radius-card);
+    padding: clamp(24px, 4cqi, 40px);
+    box-shadow: 0 18px 40px rgba(18, 33, 30, 0.18);
+    min-width: 0;
+    scroll-margin-top: 120px;
+  }
+  .seed-waitlist__card :is(h2, h3) { color: var(--seed-ink); }
+  .seed-waitlist__form,
+  .seed-waitlist__done {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin: 0;
+  }
+  .seed-waitlist__done-text > * { margin: 0; }
+  .seed-waitlist__done-text > * + * { margin-block-start: 10px; }
+  .seed-waitlist__opt { font-weight: var(--seed-weight-body); color: #4A5A55; }
+  .seed-waitlist__consent {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    min-height: 44px;
+  }
+  .seed-waitlist__consent input {
+    width: 22px;
+    height: 22px;
+    flex: none;
+    margin-block-start: 2px;
+    accent-color: var(--seed-teal-deep);
+  }
+  /* The card is always white, so keep the light-scheme button colours. */
+  .seed-waitlist__card .seed-btn--primary {
+    --seed-btn-bg: var(--seed-teal);
+    --seed-btn-fg: var(--seed-white);
+    --seed-btn-bg-hover: var(--seed-teal-deep);
+    background: var(--seed-teal);
+    border-color: var(--seed-teal);
+    color: var(--seed-white);
+  }
+  .seed-waitlist__card .seed-btn--primary:hover {
+    background: var(--seed-teal-deep);
+    border-color: var(--seed-teal-deep);
+    color: var(--seed-white);
+  }
+  .seed-waitlist__submit { width: 100%; }
+  .seed-waitlist__small { color: #4A5A55; }
+  .seed-waitlist__small > * { margin: 0; }
+  .seed-waitlist__small a { color: inherit; }
+  .seed-waitlist__error { margin: 0; color: var(--seed-error); font-weight: var(--seed-weight-ui); }
+
+  /* Mobile reads head, form, perks so the form sits near the top for ad traffic.
+     Desktop puts head and perks on the left with the form beside them. */
+  .seed-waitlist__more:empty { display: none; }
+  @container (min-width: 900px) {
+    .seed-waitlist__inner {
+      grid-template-columns: 1.1fr 0.9fr;
+      grid-template-areas: 'head card' 'more card';
+      align-items: start;
+      row-gap: 24px;
+    }
+    .seed-waitlist__head { grid-area: head; align-self: end; }
+    .seed-waitlist__card { grid-area: card; align-self: center; }
+    .seed-waitlist__more { grid-area: more; }
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "Waitlist hero",
+  "tag": "section",
+  "class": "seed-waitlist-section",
+  "settings": [
+    { "type": "header", "content": "Offer" },
+    { "type": "text", "id": "eyebrow", "label": "Eyebrow", "default": "Free autumn sowing planner" },
+    { "type": "text", "id": "heading", "label": "Heading", "default": "What should you sow this month where you live?" },
+    {
+      "type": "richtext",
+      "id": "text",
+      "label": "Text",
+      "default": "<p>Get our free autumn sowing planner for your region, plus early access when our seed kits launch on 25 January.</p>"
+    },
+    { "type": "text", "id": "secondary_label", "label": "Secondary button label", "info": "Optional. Use once the shop is open, e.g. \"Or shop the kits now\". Leave blank to hide." },
+    { "type": "url", "id": "secondary_link", "label": "Secondary button link" },
+    { "type": "header", "content": "Form" },
+    { "type": "text", "id": "form_heading", "label": "Form heading", "default": "Join the waitlist" },
+    { "type": "checkbox", "id": "show_intent", "label": "Ask \"What would you buy first?\"", "default": true },
+    {
+      "type": "text",
+      "id": "consent_text",
+      "label": "Consent text",
+      "default": "Yes, email me the planner, sowing reminders and shop news from The Seed Company. I can unsubscribe at any time."
+    },
+    { "type": "text", "id": "button_label", "label": "Button label", "default": "Send me the planner" },
+    {
+      "type": "richtext",
+      "id": "small_print",
+      "label": "Small print",
+      "default": "<p>We use your details only to send these emails. See our <a href=\"/policies/privacy-policy\">privacy policy</a>.</p>"
+    },
+    {
+      "type": "text",
+      "id": "base_tags",
+      "label": "Customer tags",
+      "info": "Keep newsletter, opening-soon and waitlist: the Meta Lead pixel listens for them. Region, intent and source tags are added automatically.",
+      "default": "newsletter, opening-soon, waitlist"
+    },
+    { "type": "header", "content": "After sign-up" },
+    { "type": "text", "id": "success_heading", "label": "Success heading", "default": "You're on the list" },
+    {
+      "type": "richtext",
+      "id": "success_text",
+      "label": "Success text",
+      "default": "<p>Your planner is on its way to your inbox. If it isn't there in a few minutes, check your spam or promotions folder.</p><p>We'll email you again when early access opens on 25 January.</p>"
+    },
+    { "type": "text", "id": "success_link_label", "label": "Success button label", "info": "Optional, e.g. \"Browse the seeds\"." },
+    { "type": "url", "id": "success_link", "label": "Success button link" },
+    { "type": "header", "content": "Appearance" },
+    {
+      "type": "select",
+      "id": "color_scheme",
+      "label": "Colour scheme",
+      "options": [
+        { "value": "1", "label": "Off-white" },
+        { "value": "2", "label": "White" },
+        { "value": "3", "label": "Sage tint" },
+        { "value": "4", "label": "Deep teal" }
+      ],
+      "default": "4"
+    },
+    { "type": "range", "id": "padding_top", "label": "Padding top", "min": 0, "max": 160, "step": 4, "unit": "px", "default": 72 },
+    { "type": "range", "id": "padding_bottom", "label": "Padding bottom", "min": 0, "max": 160, "step": 4, "unit": "px", "default": 80 }
+  ],
+  "blocks": [
+    {
+      "type": "perk",
+      "name": "Perk",
+      "limit": 6,
+      "settings": [
+        { "type": "text", "id": "title", "label": "Bold lead-in", "default": "Free planner." },
+        { "type": "text", "id": "text", "label": "Text", "default": "What to sow now, for your region." }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "Waitlist hero",
+      "blocks": [
+        { "type": "perk", "settings": { "title": "Free autumn planner.", "text": "What to sow and when, written for your region." } },
+        { "type": "perk", "settings": { "title": "Early access on 25 January.", "text": "Shop a week before everyone else." } },
+        { "type": "perk", "settings": { "title": "A free bonus packet", "text": "with every kit ordered 25 to 31 January." } }
+      ]
+    }
+  ]
+}
+{% endschema %}
