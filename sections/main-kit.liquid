@@ -42,6 +42,19 @@
     endif
   endif
 
+  # Pre-order: a product stock has been ordered for keeps selling (variant on
+  # "continue selling") and carries custom.pre_order = true. The buy button then
+  # reads "Pre-order" and a ships-later note shows; a line-item property flags
+  # the order for fulfilment. Because the variant stays available, notify-me
+  # never shows on a pre-order product.
+  assign is_preorder = false
+  if product.metafields.custom.pre_order.value == true
+    if can_add_to_cart
+      assign is_preorder = true
+      assign add_to_cart_text = section.settings.preorder_label | default: 'Pre-order'
+    endif
+  endif
+
   # Region pill: merchant override first, then the sow.region metaobject name
   # or a plain stored value.
   assign region_label = section.settings.region_label
@@ -111,6 +124,9 @@
 
         {%- form 'product', product, id: form_id, class: 'seed-mainkit__form', data-type: 'add-to-cart-form' -%}
           <input type="hidden" name="id" ref="variantId" value="{{ variant.id }}">
+          {%- if is_preorder -%}
+            <input type="hidden" name="properties[{{ section.settings.preorder_property | default: 'Pre-order' | escape }}]" value="{{ section.settings.preorder_note | default: 'Ships when stock arrives' | escape }}">
+          {%- endif -%}
 
           <details class="seed-mainkit__gift" data-seed-gift>
             <summary class="seed-mainkit__gift-summary">
@@ -156,6 +172,15 @@
           </div>
         {%- endform -%}
       </product-form-component>
+
+      {%- if is_preorder -%}
+        <p class="seed-small seed-mainkit__preorder">
+          <span class="seed-mainkit__preorder-icon svg-wrapper" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          </span>
+          {{ section.settings.preorder_note | default: 'Ships when stock arrives' | escape }}
+        </p>
+      {%- endif -%}
 
       {%- unless can_add_to_cart -%}
         {% render 'seed-notify-me', product: product, section_id: section.id %}
@@ -261,6 +286,16 @@
   }
   .seed-mainkit__trust .svg-wrapper { color: var(--seed-accent); display: inline-flex; flex: none; }
 
+  .seed-mainkit__preorder {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--seed-accent);
+    font-weight: var(--seed-weight-ui, 600);
+    margin-block-start: 4px;
+  }
+  .seed-mainkit__preorder-icon { display: inline-flex; flex: none; }
+
   @container (min-width: 750px) {
     .seed-mainkit__inner { grid-template-columns: 1fr 1fr; gap: 48px; }
   }
@@ -279,6 +314,10 @@
     { "type": "text", "id": "gift_label", "label": "Gift note field label", "default": "Your message (up to 200 characters)" },
     { "type": "header", "content": "Reassurance" },
     { "type": "text", "id": "trust_line", "label": "Trust line", "default": "Sealed Kirchhoffs packets · Secure checkout · a real person on email" },
+    { "type": "header", "content": "Pre-order" },
+    { "type": "text", "id": "preorder_label", "label": "Pre-order button text", "info": "Shown in place of Add to cart on products with the custom.pre_order metafield set to true (stock on order, still selling).", "default": "Pre-order" },
+    { "type": "text", "id": "preorder_note", "label": "Pre-order note", "info": "Short line shown under the buy button on pre-order products.", "default": "Ships when stock arrives" },
+    { "type": "text", "id": "preorder_property", "label": "Pre-order order tag", "info": "Line-item property name added to pre-order orders, so they are easy to spot in admin.", "default": "Pre-order" },
     { "type": "header", "content": "Appearance" },
     {
       "type": "select",

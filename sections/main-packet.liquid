@@ -43,6 +43,19 @@
     endif
   endif
 
+  # Pre-order: a product stock has been ordered for keeps selling (variant on
+  # "continue selling") and carries custom.pre_order = true. The buy button then
+  # reads "Pre-order" and a ships-later note shows; a line-item property flags
+  # the order for fulfilment. Because the variant stays available, notify-me
+  # never shows on a pre-order product.
+  assign is_preorder = false
+  if product.metafields.custom.pre_order.value == true
+    if can_add_to_cart
+      assign is_preorder = true
+      assign add_to_cart_text = section.settings.preorder_label | default: 'Pre-order'
+    endif
+  endif
+
   # Eyebrow: category, then vendor (e.g. "Vegetables · Kirchhoffs").
   assign category = m.category | default: product.type
   assign eyebrow = category
@@ -136,6 +149,9 @@
 
         {%- form 'product', product, id: form_id, class: 'seed-mainpacket__form', data-type: 'add-to-cart-form' -%}
           <input type="hidden" name="id" ref="variantId" value="{{ variant.id }}">
+          {%- if is_preorder -%}
+            <input type="hidden" name="properties[{{ section.settings.preorder_property | default: 'Pre-order' | escape }}]" value="{{ section.settings.preorder_note | default: 'Ships when stock arrives' | escape }}">
+          {%- endif -%}
 
           <div class="product-form-buttons seed-mainpacket__actions" ref="productFormButtons" data-seed-buybar-watch>
             <span class="seed-mainpacket__error hidden" ref="addToCartTextError">
@@ -163,6 +179,15 @@
           </div>
         {%- endform -%}
       </product-form-component>
+
+      {%- if is_preorder -%}
+        <p class="seed-small seed-mainpacket__preorder">
+          <span class="seed-mainpacket__preorder-icon svg-wrapper" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          </span>
+          {{ section.settings.preorder_note | default: 'Ships when stock arrives' | escape }}
+        </p>
+      {%- endif -%}
 
       {%- unless can_add_to_cart -%}
         {% render 'seed-notify-me', product: product, section_id: section.id %}
@@ -267,6 +292,16 @@
 
   .seed-mainpacket__delivery { color: var(--seed-fg-2); margin-block-start: 4px; }
 
+  .seed-mainpacket__preorder {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--seed-accent);
+    font-weight: var(--seed-weight-ui, 600);
+    margin-block-start: 4px;
+  }
+  .seed-mainpacket__preorder-icon { display: inline-flex; flex: none; }
+
   @container (min-width: 750px) {
     .seed-mainpacket__inner { grid-template-columns: 1fr 1fr; gap: 48px; }
   }
@@ -280,6 +315,10 @@
     { "type": "text", "id": "unit_label", "label": "Unit label", "default": "one sealed packet" },
     { "type": "text", "id": "region_prompt", "label": "Region prompt (no region set)", "default": "Choose your region to see when to sow this where you garden." },
     { "type": "text", "id": "delivery_note", "label": "Delivery note", "default": "Courier delivery R100, free over R1 000. Secure checkout." },
+    { "type": "header", "content": "Pre-order" },
+    { "type": "text", "id": "preorder_label", "label": "Pre-order button text", "info": "Shown in place of Add to cart on products with the custom.pre_order metafield set to true (stock on order, still selling).", "default": "Pre-order" },
+    { "type": "text", "id": "preorder_note", "label": "Pre-order note", "info": "Short line shown under the buy button on pre-order products.", "default": "Ships when stock arrives" },
+    { "type": "text", "id": "preorder_property", "label": "Pre-order order tag", "info": "Line-item property name added to pre-order orders, so they are easy to spot in admin.", "default": "Pre-order" },
     { "type": "header", "content": "Appearance" },
     {
       "type": "select",
