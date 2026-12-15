@@ -150,7 +150,7 @@
         {%- form 'product', product, id: form_id, class: 'seed-mainpacket__form', data-type: 'add-to-cart-form' -%}
           <input type="hidden" name="id" ref="variantId" value="{{ variant.id }}">
           {%- if is_preorder -%}
-            <input type="hidden" name="properties[{{ section.settings.preorder_property | default: 'Pre-order' | escape }}]" value="{{ section.settings.preorder_note | default: 'Ships when stock arrives' | escape }}">
+            <input type="hidden" name="properties[{{ section.settings.preorder_property | default: 'Pre-order' | escape }}]" value="{{ section.settings.preorder_note | default: 'Ships by the end of the month' | escape }}">
           {%- endif -%}
 
           <div class="product-form-buttons seed-mainpacket__actions" ref="productFormButtons" data-seed-buybar-watch>
@@ -185,7 +185,7 @@
           <span class="seed-mainpacket__preorder-icon svg-wrapper" aria-hidden="true">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
           </span>
-          {{ section.settings.preorder_note | default: 'Ships when stock arrives' | escape }}
+          {{ section.settings.preorder_note | default: 'Ships by the end of the month' | escape }}
         </p>
       {%- endif -%}
 
@@ -317,7 +317,7 @@
     { "type": "text", "id": "delivery_note", "label": "Delivery note", "default": "Courier delivery R100, free over R1 000. Secure checkout." },
     { "type": "header", "content": "Pre-order" },
     { "type": "text", "id": "preorder_label", "label": "Pre-order button text", "info": "Shown in place of Add to cart on products with the custom.pre_order metafield set to true (stock on order, still selling).", "default": "Pre-order" },
-    { "type": "text", "id": "preorder_note", "label": "Pre-order note", "info": "Short line shown under the buy button on pre-order products.", "default": "Ships when stock arrives" },
+    { "type": "text", "id": "preorder_note", "label": "Pre-order note", "info": "Short line shown under the buy button on pre-order products.", "default": "Ships by the end of the month" },
     { "type": "text", "id": "preorder_property", "label": "Pre-order order tag", "info": "Line-item property name added to pre-order orders, so they are easy to spot in admin.", "default": "Pre-order" },
     { "type": "header", "content": "Appearance" },
     {
