@@ -53,7 +53,7 @@
         "collection": "sow-now",
         "heading": "What to sow now",
         "limit": 5,
-        "region_filter": true,
+        "region_filter": false,
         "show_featured_kit": true,
         "see_all_label": "See everything to sow this month",
         "see_all_link": "/pages/sow-now",
