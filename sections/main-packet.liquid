@@ -161,9 +161,12 @@
             </span>
 
             <div class="seed-mainpacket__row">
-              <div class="seed-mainpacket__qty">
-                {% render 'quantity-selector', product: product %}
-              </div>
+              {%- comment -%} Quantity only when the item can be added (in stock or pre-order); a sold-out buy box shows just the disabled button + notify-me. {%- endcomment -%}
+              {%- if can_add_to_cart -%}
+                <div class="seed-mainpacket__qty">
+                  {% render 'quantity-selector', product: product %}
+                </div>
+              {%- endif -%}
 
               {% render 'add-to-cart-button',
                 id: submit_id,
