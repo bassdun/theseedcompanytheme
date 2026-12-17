@@ -1,0 +1,134 @@
+{% doc %}
+  The Seed Company: structured data (JSON-LD) for search engines.
+
+  Outputs, depending on the page:
+  - Home page: Organization (name, logo, contact, area served) and WebSite
+    (with a sitelinks search box action).
+  - Product pages: Shopify's Product / ProductGroup structured data. The
+    bespoke main-packet and main-kit sections don't output it themselves.
+  - Product, collection, blog, article and page templates: BreadcrumbList.
+
+  Article structured data stays in sections/main-blog-post.liquid.
+  Rendered once from layout/theme.liquid <head>.
+{% enddoc %}
+
+{%- liquid
+  # routes.root_url is '/' (or '/<locale>' on a translated site).
+  assign seo_home_url_slash = routes.root_url | prepend: request.origin
+  if settings.logo != blank
+    assign seo_logo = settings.logo | image_url: width: 600 | prepend: 'https:'
+  else
+    assign seo_logo = 'tsc-logo-stacked.svg' | asset_url | prepend: 'https:'
+  endif
+-%}
+
+{%- if request.page_type == 'index' -%}
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "Organization",
+      "@id": {{ seo_home_url_slash | append: '#organization' | json }},
+      "name": {{ shop.name | json }},
+      "url": {{ seo_home_url_slash | json }},
+      "logo": {{ seo_logo | json }},
+      {%- if shop.description != blank %}
+        "description": {{ shop.description | json }},
+      {%- endif %}
+      {%- if shop.email != blank %}
+        "email": {{ shop.email | json }},
+      {%- endif %}
+      "areaServed": {
+        "@type": "Country",
+        "name": "South Africa"
+      }
+    }
+  </script>
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      "@id": {{ seo_home_url_slash | append: '#website' | json }},
+      "name": {{ shop.name | json }},
+      "url": {{ seo_home_url_slash | json }},
+      "inLanguage": "en-ZA",
+      "publisher": { "@id": {{ seo_home_url_slash | append: '#organization' | json }} },
+      "potentialAction": {
+        "@type": "SearchAction",
+        "target": {
+          "@type": "EntryPoint",
+          "urlTemplate": {{ routes.search_url | prepend: request.origin | append: '?q={search_term_string}' | json }}
+        },
+        "query-input": "required name=search_term_string"
+      }
+    }
+  </script>
+{%- endif -%}
+
+{%- if request.page_type == 'product' and product -%}
+  <script type="application/ld+json">
+    {{ product | structured_data }}
+  </script>
+{%- endif -%}
+
+{%- comment -%} Breadcrumbs. Position 1 is always Home. {%- endcomment -%}
+{%- liquid
+  assign crumb_mid_name = ''
+  assign crumb_mid_url = ''
+  assign crumb_last_name = ''
+  assign crumb_last_url = ''
+
+  case request.page_type
+    when 'product'
+      if collection
+        assign crumb_mid_name = collection.title
+        assign crumb_mid_url = collection.url | prepend: request.origin
+      endif
+      assign crumb_last_name = product.title
+      assign crumb_last_url = product.url | prepend: request.origin
+    when 'collection'
+      assign crumb_last_name = collection.title
+      assign crumb_last_url = collection.url | prepend: request.origin
+    when 'blog'
+      assign crumb_last_name = blog.title
+      assign crumb_last_url = blog.url | prepend: request.origin
+    when 'article'
+      assign crumb_mid_name = blog.title
+      assign crumb_mid_url = blog.url | prepend: request.origin
+      assign crumb_last_name = article.title
+      assign crumb_last_url = article.url | prepend: request.origin
+    when 'page'
+      assign crumb_last_name = page.title
+      assign crumb_last_url = page.url | prepend: request.origin
+  endcase
+-%}
+
+{%- if crumb_last_name != blank -%}
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": {{ seo_home_url_slash | json }}
+        },
+        {%- if crumb_mid_name != blank %}
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": {{ crumb_mid_name | json }},
+            "item": {{ crumb_mid_url | json }}
+          },
+        {%- endif %}
+        {
+          "@type": "ListItem",
+          "position": {% if crumb_mid_name != blank %}3{% else %}2{% endif %},
+          "name": {{ crumb_last_name | json }},
+          "item": {{ crumb_last_url | json }}
+        }
+      ]
+    }
+  </script>
+{%- endif -%}
