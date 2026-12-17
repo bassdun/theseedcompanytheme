@@ -15,7 +15,7 @@
 >
 <meta
   name="theme-color"
-  content=""
+  content="#35611E"
 >
 
 {%- liquid
@@ -54,23 +54,83 @@
   content="{{ og_description | escape }}"
 >
 
+{%- comment -%}
+  The Seed Company: share image. Uses the page's own image (product, article,
+  collection) or the shop's social sharing image from Preferences. When neither
+  exists, falls back to the hero photo so links never share without a picture.
+  Always served over https.
+{%- endcomment -%}
 {%- if page_image -%}
+  {%- liquid
+    assign og_img_w = page_image.width | at_most: 1200
+    assign og_img_h = og_img_w | times: page_image.height | divided_by: page_image.width
+    assign og_img_url = page_image | image_url: width: og_img_w
+  -%}
   <meta
     property="og:image"
-    content="http:{{ page_image | image_url }}"
+    content="https:{{ og_img_url }}"
   >
   <meta
     property="og:image:secure_url"
-    content="https:{{ page_image | image_url }}"
+    content="https:{{ og_img_url }}"
   >
   <meta
     property="og:image:width"
-    content="{{ page_image.width }}"
+    content="{{ og_img_w }}"
   >
   <meta
     property="og:image:height"
-    content="{{ page_image.height }}"
+    content="{{ og_img_h }}"
   >
+  {%- if page_image.alt != blank -%}
+    <meta
+      property="og:image:alt"
+      content="{{ page_image.alt | escape }}"
+    >
+  {%- endif -%}
+  <meta
+    name="twitter:image"
+    content="https:{{ og_img_url }}"
+  >
+{%- else -%}
+  <meta
+    property="og:image"
+    content="https:{{ 'hero-sowing.jpg' | asset_url }}"
+  >
+  <meta
+    property="og:image:secure_url"
+    content="https:{{ 'hero-sowing.jpg' | asset_url }}"
+  >
+  <meta
+    property="og:image:width"
+    content="2000"
+  >
+  <meta
+    property="og:image:height"
+    content="1333"
+  >
+  <meta
+    name="twitter:image"
+    content="https:{{ 'hero-sowing.jpg' | asset_url }}"
+  >
+{%- endif -%}
+
+<meta
+  property="og:locale"
+  content="en_ZA"
+>
+
+{%- if request.page_type == 'article' and article -%}
+  <meta
+    property="article:published_time"
+    content="{{ article.published_at | date: '%Y-%m-%dT%H:%M:%S%z' }}"
+  >
+  {%- if article.updated_at -%}
+    <meta
+      property="article:modified_time"
+      content="{{ article.updated_at | date: '%Y-%m-%dT%H:%M:%S%z' }}"
+    >
+  {%- endif -%}
 {%- endif -%}
 
 {%- if request.page_type == 'product' -%}
@@ -109,6 +169,18 @@
   {%- if current_page != 1 %} &ndash; Page {{ current_page }}{% endif -%}
   {%- unless page_title contains shop.name %} &ndash; {{ shop.name }}{% endunless -%}
 </title>
+
+{%- comment -%}
+  The Seed Company: keep thin or duplicate pages out of search results.
+  The "Home page" (frontpage) collection only feeds the homepage, and search
+  results pages have no unique content. Links on them are still followed.
+{%- endcomment -%}
+{%- if request.page_type == 'search' or request.page_type == 'collection' and collection.handle == 'frontpage' -%}
+  <meta
+    name="robots"
+    content="noindex, follow"
+  >
+{%- endif -%}
 
 <link
   rel="canonical"
