@@ -17,6 +17,7 @@
       "type": "seed-contact",
       "settings": {
         "show_details": true,
+        "email": "grow@theseedcompany.co.za",
         "color_scheme": "1",
         "padding_top": 56,
         "padding_bottom": 96
